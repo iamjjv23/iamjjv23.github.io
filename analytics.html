@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Private Analytics Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --surface: #0b1220; --border: #334155;
+      --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8;
+      --badge-repeat-bg: rgba(245, 158, 11, 0.18); --badge-repeat: #fbbf24;
+      --badge-new-bg: rgba(16, 185, 129, 0.18); --badge-new: #34d399;
+      --danger-bg: rgba(248, 113, 113, 0.15); --danger: #f87171;
+      --flash-bg: rgba(56, 189, 248, 0.16);
+    }
+    body.light {
+      --bg: #f8fafc; --card: #ffffff; --surface: #f1f5f9; --border: #cbd5e1;
+      --text: #0f172a; --muted: #64748b; --accent: #0284c7;
+      --badge-repeat-bg: #fef3c7; --badge-repeat: #b45309;
+      --badge-new-bg: #d1fae5; --badge-new: #047857;
+      --danger-bg: #fee2e2; --danger: #b91c1c;
+      --flash-bg: rgba(2, 132, 199, 0.12);
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .hidden { display: none !important; }
+
+    /* Login */
+    .login-box {
+      max-width: 360px; margin: 12vh auto; background: var(--card);
+      border: 1px solid var(--border); border-radius: 12px; padding: 28px;
+    }
+    .login-box h2 { margin: 0 0 14px; }
+    .login-box input, .login-box button {
+      width: 100%; padding: 10px 12px; margin-top: 10px;
+      border-radius: 8px; border: 1px solid var(--border); font-size: 14px;
+    }
+
+    /* Inputs & Buttons */
+    input, button {
+      border-radius: 8px; border: 1px solid var(--border); font-size: 13px;
+      padding: 8px 11px; transition: border-color 0.15s, background 0.15s, opacity 0.15s;
+    }
+    input { background: var(--surface); color: var(--text); }
+    input:focus { outline: none; border-color: var(--accent); }
+    button { background: var(--accent); color: #0f172a; font-weight: 600; cursor: pointer; border: none; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.secondary {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+    }
+    button.secondary:hover { border-color: var(--accent); }
+    button.danger-active {
+      background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger);
+    }
+    button.live-on {
+      background: var(--badge-new-bg); color: var(--badge-new);
+      border: 1px solid var(--badge-new);
+      display: inline-flex; align-items: center; gap: 7px;
+    }
+    button.live-off {
+      background: var(--card); color: var(--muted); border: 1px solid var(--border);
+      display: inline-flex; align-items: center; gap: 7px;
+    }
+    button.mini {
+      padding: 2px 7px; font-size: 11px; border-radius: 5px; margin-left: 6px;
+      background: transparent; color: var(--muted); border: 1px solid var(--border);
+    }
+    button.mini:hover { color: var(--danger); border-color: var(--danger); }
+    button.btn-del {
+      padding: 4px 9px; font-size: 11px; border-radius: 6px;
+      background: transparent; color: var(--muted); border: 1px solid var(--border);
+    }
+    button.btn-del:hover {
+      background: var(--danger-bg); color: var(--danger); border-color: var(--danger);
+    }
+    button.btn-purge {
+      margin-left: auto; padding: 5px 11px; font-size: 12px; border-radius: 7px;
+      background: var(--danger); color: #ffffff; border: none; font-weight: 600;
+    }
+    button.btn-purge:hover { opacity: 0.9; }
+
+    /* Pulsing Live Dot */
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%; display: inline-block;
+      background: var(--muted);
+    }
+    .dot.live {
+      background: var(--badge-new);
+      box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7);
+      animation: pulse 1.8s infinite;
+    }
+    .dot.connecting { background: var(--badge-repeat); }
+    .dot.error { background: var(--danger); }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.65); }
+      70% { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+    }
+
+    @keyframes rowFlash {
+      0% { background-color: var(--flash-bg); }
+      100% { background-color: transparent; }
+    }
+    tr.updated-row { animation: rowFlash 2s ease-out; }
+
+    /* Header & Toolbar */
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 16px;
+    }
+    .title-row { display: flex; align-items: center; gap: 10px; }
+    .header-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .toolbar {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 14px; margin-bottom: 16px;
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+    }
+    .toolbar-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .toolbar label { font-size: 12px; color: var(--muted); }
+    .search-input { min-width: 220px; }
+
+    .segmented {
+      display: inline-flex; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 2px;
+    }
+    .segmented button {
+      background: transparent; color: var(--muted); border: none;
+      padding: 6px 11px; border-radius: 6px; font-size: 12px;
+    }
+    .segmented button.active { background: var(--accent); color: #0f172a; }
+
+    /* Excluded Device Chips Bar */
+    .exclusion-bar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      background: var(--card); border: 1px solid rgba(248, 113, 113, 0.35);
+      border-radius: 10px; padding: 9px 12px;
+      margin-bottom: 16px; font-size: 12px; color: var(--muted);
+    }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--danger-bg); color: var(--danger);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    }
+    .chip button {
+      background: none; border: none; color: inherit; padding: 0; font-size: 13px; line-height: 1;
+    }
+
+    /* KPIs & Tables */
+    .kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+    .kpi span { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi strong { display: block; font-size: 24px; margin-top: 5px; color: var(--accent); }
+    .kpi.kpi-live strong { color: var(--badge-new); }
+
+    .panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 16px; margin-bottom: 18px; overflow-x: auto;
+    }
+    .panel-head {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .panel h3 { margin: 0; font-size: 15px; }
+    .panel-sub { font-size: 12px; color: var(--muted); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th {
+      color: var(--muted); font-weight: 600; position: sticky; top: 0;
+      background: var(--card); z-index: 1; white-space: nowrap;
+    }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 600; margin: 2px 4px 2px 0; white-space: nowrap;
+    }
+    .badge.repeat { background: var(--badge-repeat-bg); color: var(--badge-repeat); }
+    .badge.new { background: var(--badge-new-bg); color: var(--badge-new); }
+    .badge.active-now {
+      background: var(--badge-new-bg); color: var(--badge-new);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+    }
+    .pill {
+      display: inline-block; background: var(--surface); border: 1px solid var(--border);
+      padding: 2px 7px; border-radius: 6px; margin: 2px 4px 2px 0; font-size: 12px;
+    }
+    .error { color: var(--danger); font-size: 13px; margin-top: 8px; }
+
+    /* Expandable visit list in grouped view */
+    details.visit-list { margin-top: 6px; }
+    details.visit-list summary {
+      cursor: pointer; font-size: 12px; color: var(--accent); user-select: none;
+    }
+    .sub-visit {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 12px; color: var(--muted); padding: 4px 0 4px 10px;
+      border-left: 2px solid var(--border); margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Login Gate -->
+  <form id="loginView" class="login-box">
+    <h2>Analytics Login</h2>
+    <input id="email" type="email" placeholder="Admin Email" autocomplete="username" required />
+    <input id="password" type="password" placeholder="Password" autocomplete="current-password" required />
+    <button type="submit" id="loginBtn">Sign In</button>
+    <div id="loginError" class="error"></div>
+  </form>
+
+  <!-- Dashboard -->
+  <div id="dashView" class="hidden">
+    <header>
+      <div>
+        <div class="title-row">
+          <h2 style="margin:0;">Page Analytics</h2>
+        </div>
+        <div class="header-meta" id="lastSyncText">Not loaded yet</div>
+      </div>
+      <div class="header-actions">
+        <button id="liveToggleBtn" class="live-off" title="Toggle live Supabase Realtime stream">
+          <span class="dot" id="liveDot"></span>
+          <span id="liveLabel">Live: Connecting</span>
+        </button>
+        <button id="excludeSelfBtn" class="secondary" title="Toggle excluding this browser's Device ID">
+          Exclude My Device: OFF
+        </button>
+        <button id="themeBtn" class="secondary">Light Mode</button>
+        <button id="refreshBtn" class="secondary">Refresh</button>
+        <button id="logoutBtn" class="secondary">Log Out</button>
+      </div>
+    </header>
+
+    <!-- Controls Toolbar -->
+    <div class="toolbar">
+      <!-- Date Range Filters -->
+      <div class="toolbar-group">
+        <div class="segmented" id="datePresets">
+          <button data-range="all" class="active">All</button>
+          <button data-range="today">Today</button>
+          <button data-range="7d">7D</button>
+          <button data-range="30d">30D</button>
+        </div>
+        <label>From <input type="date" id="startDate" /></label>
+        <label>To <input type="date" id="endDate" /></label>
+      </div>
+
+      <!-- Search -->
+      <div class="toolbar-group">
+        <input
+          type="search"
+          id="searchInput"
+          class="search-input"
+          placeholder="Search city, IP, device, page, click..."
+        />
+      </div>
+
+      <!-- View / Group Mode Toggle -->
+      <div class="toolbar-group">
+        <div class="segmented" id="groupToggle">
+          <button data-mode="sessions" class="active">All Sessions</button>
+          <button data-mode="device">Group by Device</button>
+          <button data-mode="ip">Group by IP</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Excluded Devices & Purge Bar -->
+    <div id="exclusionBar" class="exclusion-bar hidden"></div>
+
+    <div id="dashError" class="error" style="margin-bottom:12px;"></div>
+    <div class="kpis" id="kpiGrid"></div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3>Section-Wise Engagement</h3>
+        <span class="panel-sub" id="sectionMeta"></span>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Section</th><th>Sessions Viewed</th><th>Total Time</th><th>Avg Time / Viewer</th></tr>
+        </thead>
+        <tbody id="sectionTable"></tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3 id="mainTableTitle">Session Log (Newest First)</h3>
+        <span class="panel-sub" id="mainTableMeta"></span>
+      </div>
+      <table>
+        <thead id="mainTableHead"></thead>
+        <tbody id="mainTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+    // ── CONTROL PANEL ─────────────────────────────────────────
+    const SUPABASE_URL = "https://zvhjebxyxtverelhvpvr.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_Gl0xesCkYDokYxuErzk12g_1Xhh8ZwP";
+    const MAX_ROWS = 1000;
+    const ACTIVE_WINDOW_MS = 30000; // Consider a session "Active Now" if synced within 30s
+    // ──────────────────────────────────────────────────────────
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // Persistent UI state
+    const LS_SELF_ID = "analytics_device_id";
+    const LS_EXCLUDE_SELF = "analytics_exclude_self";
+    const LS_EXTRA_EXCLUDED = "analytics_excluded_devices";
+    const LS_THEME = "analytics_theme";
+
+    let rawRows = [];
+    let currentUserId = null;
+    let groupMode = "sessions"; // 'sessions' | 'device' | 'ip'
+    let excludeSelf = localStorage.getItem(LS_EXCLUDE_SELF) === "true";
+    let extraExcluded = new Set(JSON.parse(localStorage.getItem(LS_EXTRA_EXCLUDED) || "[]"));
+
+    // Realtime state
+    let realtimeChannel = null;
+    let liveEnabled = true;
+    let renderTimer = null;
+    let activeTicker = null;
+    const recentlyUpdated = new Map();
+
+    // Elements
+    const loginView = document.getElementById("loginView");
+    const dashView = document.getElementById("dashView");
+    const loginError = document.getElementById("loginError");
+    const dashError = document.getElementById("dashError");
+    const startDateEl = document.getElementById("startDate");
+    const endDateEl = document.getElementById("endDate");
+    const searchInput = document.getElementById("searchInput");
+    const excludeSelfBtn = document.getElementById("excludeSelfBtn");
+    const exclusionBar = document.getElementById("exclusionBar");
+    const themeBtn = document.getElementById("themeBtn");
+    const liveToggleBtn = document.getElementById("liveToggleBtn");
+    const liveDot = document.getElementById("liveDot");
+    const liveLabel = document.getElementById("liveLabel");
+    const lastSyncText = document.getElementById("lastSyncText");
+
+    // Theme init
+    if (localStorage.getItem(LS_THEME) === "light") {
+      document.body.classList.add("light");
+      themeBtn.textContent = "Dark Mode";
+    }
+    themeBtn.onclick = () => {
+      const isLight = document.body.classList.toggle("light");
+      localStorage.setItem(LS_THEME, isLight ? "light" : "dark");
+      themeBtn.textContent = isLight ? "Dark Mode" : "Light Mode";
+    };
+
+    // Helpers
+    const fmtSec = (s = 0) => {
+      const m = Math.floor(s / 60);
+      const rem = Math.round(s % 60);
+      return m > 0 ? `${m}m ${rem}s` : `${rem}s`;
+    };
+
+    const esc = (str) => String(str ?? "").replace(/[&<>"']/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])
+    );
+
+    const toLocalDateStr = (d) => {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    };
+
+    function isWithinDateFilter(isoStr) {
+      if (!isoStr) return true;
+      const t = new Date(isoStr).getTime();
+      if (startDateEl.value && t < new Date(`${startDateEl.value}T00:00:00`).getTime()) return false;
+      if (endDateEl.value && t > new Date(`${endDateEl.value}T23:59:59.999`).getTime()) return false;
+      return true;
+    }
+
+    function isSessionActive(row) {
+      const ts = row.last_updated || row.started_at;
+      return ts ? Date.now() - new Date(ts).getTime() <= ACTIVE_WINDOW_MS : false;
+    }
+
+    function getSelfDeviceId(createIfMissing = false) {
+      let id = localStorage.getItem(LS_SELF_ID);
+      if (!id && createIfMissing) {
+        id = crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2);
+        localStorage.setItem(LS_SELF_ID, id);
+      }
+      return id;
+    }
+
+    function getExcludedSet() {
+      const set = new Set(extraExcluded);
+      if (excludeSelf) {
+        const myId = getSelfDeviceId(false);
+        if (myId) set.add(myId);
+      }
+      return set;
+    }
+
+    function saveExclusions() {
+      localStorage.setItem(LS_EXCLUDE_SELF, String(excludeSelf));
+      localStorage.setItem(LS_EXTRA_EXCLUDED, JSON.stringify([...extraExcluded]));
+    }
+
+    // ── DELETE ACTIONS (Protected by Admin RLS Policy) ────────
+    async function deleteSingleSession(sessionId, btnEl) {
+      const row = rawRows.find((r) => r.session_id === sessionId);
+      const summary = row
+        ? `${row.city || "Unknown"} (${row.ip || "Unknown"}) on ${new Date(row.started_at).toLocaleString()}`
+        : sessionId;
+
+      if (!window.confirm(`Permanently delete this session?\n\n${summary}`)) return;
+
+      dashError.textContent = "";
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = "...";
+      }
+
+      const { data, error } = await supabase
+        .from("analytics_sessions")
+        .delete()
+        .eq("session_id", sessionId)
+        .select("session_id");
+
+      if (error) {
+        dashError.textContent = `Delete failed: ${error.message}`;
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.textContent = "Delete";
+        }
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        dashError.textContent =
+          "Delete returned 0 rows. Check that your signed-in email matches the 'Admin delete only' RLS policy.";
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.textContent = "Delete";
+        }
+        return;
+      }
+
+      rawRows = rawRows.filter((r) => r.session_id !== sessionId);
+      recentlyUpdated.delete(sessionId);
+      lastSyncText.textContent = `Deleted 1 session at ${new Date().toLocaleTimeString()} · ${rawRows.length} rows loaded`;
+      render();
+    }
+
+    async function purgeExcludedDevices(btnEl) {
+      const ids = [...getExcludedSet()];
+      if (!ids.length) return;
+
+      const hiddenInView = rawRows.filter((r) => ids.includes(r.device_id)).length;
+      const msg =
+        `Permanently delete ALL sessions in Supabase for ${ids.length} excluded device${ids.length > 1 ? "s" : ""}?\n\n` +
+        `• Currently hidden in this view: ${hiddenInView} session${hiddenInView === 1 ? "" : "s"}\n` +
+        `• This removes matching sessions across ALL dates and cannot be undone.`;
+
+      if (!window.confirm(msg)) return;
+
+      dashError.textContent = "";
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = "Purging...";
+      }
+
+      const { data, error } = await supabase
+        .from("analytics_sessions")
+        .delete()
+        .in("device_id", ids)
+        .select("session_id");
+
+      if (error) {
+        dashError.textContent = `Purge failed: ${error.message}`;
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.textContent = "Purge Excluded Devices";
+        }
+        return;
+      }
+
+      const deletedCount = data ? data.length : 0;
+      const idSet = new Set(ids);
+      rawRows = rawRows.filter((r) => !idSet.has(r.device_id));
+      lastSyncText.textContent =
+        `Purged ${deletedCount} session${deletedCount === 1 ? "" : "s"} at ${new Date().toLocaleTimeString()} · ${rawRows.length} rows loaded`;
+      render();
+    }
+
+    // ── REALTIME ENGINE ───────────────────────────────────────
+    function updateLiveIndicator(status) {
+      liveDot.className = "dot";
+      if (!liveEnabled || status === "PAUSED") {
+        liveToggleBtn.className = "live-off";
+        liveLabel.textContent = "Live: Paused";
+      } else if (status === "SUBSCRIBED") {
+        liveToggleBtn.className = "live-on";
+        liveDot.classList.add("live");
+        liveLabel.textContent = "Live: ON";
+      } else if (status === "ERROR") {
+        liveToggleBtn.className = "live-off";
+        liveDot.classList.add("error");
+        liveLabel.textContent = "Live: Reconnecting";
+      } else {
+        liveToggleBtn.className = "live-off";
+        liveDot.classList.add("connecting");
+        liveLabel.textContent = "Live: Connecting";
+      }
+    }
+
+    function scheduleRender() {
+      if (renderTimer) return;
+      renderTimer = setTimeout(() => {
+        renderTimer = null;
+        render();
+      }, 150);
+    }
+
+    function handleRealtimeChange(payload) {
+      const { eventType, new: nextRow, old: prevRow } = payload;
+
+      if (eventType === "DELETE") {
+        const id = prevRow?.session_id;
+        if (!id) return;
+        rawRows = rawRows.filter((r) => r.session_id !== id);
+        recentlyUpdated.delete(id);
+      } else if (eventType === "INSERT" || eventType === "UPDATE") {
+        if (!nextRow?.session_id) return;
+        const idx = rawRows.findIndex((r) => r.session_id === nextRow.session_id);
+        const matchesDate = isWithinDateFilter(nextRow.started_at);
+
+        if (idx !== -1) {
+          if (matchesDate) rawRows[idx] = nextRow;
+          else rawRows.splice(idx, 1);
+        } else if (matchesDate) {
+          rawRows.unshift(nextRow);
+          rawRows.sort((a, b) => (b.started_at || "").localeCompare(a.started_at || ""));
+          if (rawRows.length > MAX_ROWS) rawRows.length = MAX_ROWS;
+        }
+
+        if (matchesDate) recentlyUpdated.set(nextRow.session_id, Date.now());
+      }
+
+      lastSyncText.textContent =
+        `Live update: ${new Date().toLocaleTimeString()} · ${rawRows.length} rows loaded`;
+      scheduleRender();
+    }
+
+    async function stopRealtime() {
+      if (realtimeChannel) {
+        await supabase.removeChannel(realtimeChannel);
+        realtimeChannel = null;
+      }
+    }
+
+    async function startRealtime() {
+      await stopRealtime();
+      if (!liveEnabled || !currentUserId) {
+        updateLiveIndicator("PAUSED");
+        return;
+      }
+
+      updateLiveIndicator("CONNECTING");
+      realtimeChannel = supabase
+        .channel("analytics-sessions-live")
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "analytics_sessions" },
+          handleRealtimeChange
+        )
+        .subscribe((status) => {
+          if (status === "SUBSCRIBED") updateLiveIndicator("SUBSCRIBED");
+          else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") updateLiveIndicator("ERROR");
+          else if (status === "CLOSED") updateLiveIndicator(liveEnabled ? "ERROR" : "PAUSED");
+        });
+    }
+
+    liveToggleBtn.onclick = async () => {
+      liveEnabled = !liveEnabled;
+      if (liveEnabled) {
+        await loadAnalytics();
+        await startRealtime();
+      } else {
+        await stopRealtime();
+        updateLiveIndicator("PAUSED");
+      }
+    };
+
+    // ── AUTH ──────────────────────────────────────────────────
+    loginView.onsubmit = async (e) => {
+      e.preventDefault();
+      loginError.textContent = "";
+      const { error } = await supabase.auth.signInWithPassword({
+        email: document.getElementById("email").value.trim(),
+        password: document.getElementById("password").value,
+      });
+      if (error) loginError.textContent = error.message;
+    };
+
+    document.getElementById("logoutBtn").onclick = async () => {
+      await stopRealtime();
+      await supabase.auth.signOut();
+    };
+    document.getElementById("refreshBtn").onclick = () => loadAnalytics();
+
+    supabase.auth.onAuthStateChange(async (_event, session) => {
+      if (session) {
+        loginView.classList.add("hidden");
+        dashView.classList.remove("hidden");
+        if (currentUserId !== session.user.id) {
+          currentUserId = session.user.id;
+          await loadAnalytics();
+          await startRealtime();
+          if (!activeTicker) {
+            activeTicker = setInterval(() => {
+              if (document.visibilityState === "visible" && rawRows.length) render();
+            }, 15000);
+          }
+        }
+      } else {
+        currentUserId = null;
+        await stopRealtime();
+        if (activeTicker) {
+          clearInterval(activeTicker);
+          activeTicker = null;
+        }
+        dashView.classList.add("hidden");
+        loginView.classList.remove("hidden");
+      }
+    });
+
+    // ── CONTROLS & EVENTS ─────────────────────────────────────
+    excludeSelfBtn.onclick = () => {
+      excludeSelf = !excludeSelf;
+      if (excludeSelf) getSelfDeviceId(true);
+      saveExclusions();
+      render();
+    };
+
+    document.getElementById("datePresets").onclick = (e) => {
+      const btn = e.target.closest("button[data-range]");
+      if (!btn) return;
+      document.querySelectorAll("#datePresets button").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+
+      const range = btn.dataset.range;
+      const now = new Date();
+      if (range === "all") {
+        startDateEl.value = "";
+        endDateEl.value = "";
+      } else if (range === "today") {
+        const t = toLocalDateStr(now);
+        startDateEl.value = t;
+        endDateEl.value = t;
+      } else if (range === "7d") {
+        const start = new Date(now);
+        start.setDate(start.getDate() - 6);
+        startDateEl.value = toLocalDateStr(start);
+        endDateEl.value = toLocalDateStr(now);
+      } else if (range === "30d") {
+        const start = new Date(now);
+        start.setDate(start.getDate() - 29);
+        startDateEl.value = toLocalDateStr(start);
+        endDateEl.value = toLocalDateStr(now);
+      }
+      loadAnalytics();
+    };
+
+    const onCustomDateChange = () => {
+      document.querySelectorAll("#datePresets button").forEach((b) => b.classList.remove("active"));
+      loadAnalytics();
+    };
+    startDateEl.onchange = onCustomDateChange;
+    endDateEl.onchange = onCustomDateChange;
+
+    searchInput.oninput = () => render();
+
+    document.getElementById("groupToggle").onclick = (e) => {
+      const btn = e.target.closest("button[data-mode]");
+      if (!btn) return;
+      document.querySelectorAll("#groupToggle button").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      groupMode = btn.dataset.mode;
+      render();
+    };
+
+    // Delegated Table Actions (Hide Device & Delete Session)
+    document.getElementById("mainTableBody").onclick = (e) => {
+      const delBtn = e.target.closest("button[data-delete-session]");
+      if (delBtn) {
+        deleteSingleSession(delBtn.dataset.deleteSession, delBtn);
+        return;
+      }
+
+      const hideBtn = e.target.closest("button[data-exclude-dev]");
+      if (hideBtn) {
+        const devId = hideBtn.dataset.excludeDev;
+        if (devId) {
+          extraExcluded.add(devId);
+          saveExclusions();
+          render();
+        }
+      }
+    };
+
+    // Delegated Exclusion Bar Actions (Restore Device & Purge All Excluded)
+    exclusionBar.onclick = (e) => {
+      const purgeBtn = e.target.closest("button[data-purge-excluded]");
+      if (purgeBtn) {
+        purgeExcludedDevices(purgeBtn);
+        return;
+      }
+
+      const restoreBtn = e.target.closest("button[data-restore-dev]");
+      if (!restoreBtn) return;
+      const devId = restoreBtn.dataset.restoreDev;
+      if (devId === "__SELF__") excludeSelf = false;
+      else extraExcluded.delete(devId);
+      saveExclusions();
+      render();
+    };
+
+    // ── FETCH & RENDER ────────────────────────────────────────
+    async function loadAnalytics() {
+      dashError.textContent = "";
+      lastSyncText.textContent = "Loading...";
+
+      let q = supabase
+        .from("analytics_sessions")
+        .select("*")
+        .order("started_at", { ascending: false })
+        .limit(MAX_ROWS);
+
+      if (startDateEl.value) {
+        q = q.gte("started_at", new Date(`${startDateEl.value}T00:00:00`).toISOString());
+      }
+      if (endDateEl.value) {
+        q = q.lte("started_at", new Date(`${endDateEl.value}T23:59:59.999`).toISOString());
+      }
+
+      const { data, error } = await q;
+      if (error) {
+        dashError.textContent = `Query failed: ${error.message}`;
+        lastSyncText.textContent = "Sync failed";
+        return;
+      }
+
+      rawRows = data || [];
+      lastSyncText.textContent =
+        `Last synced: ${new Date().toLocaleTimeString()} · ${rawRows.length} rows loaded`;
+      render();
+    }
+
+    function render() {
+      const now = Date.now();
+      for (const [id, ts] of recentlyUpdated.entries()) {
+        if (now - ts > 2200) recentlyUpdated.delete(id);
+      }
+
+      const excludedSet = getExcludedSet();
+      const term = searchInput.value.trim().toLowerCase();
+
+      // 1. Apply Device Exclusions
+      let hiddenCount = 0;
+      const nonExcluded = rawRows.filter((r) => {
+        if (r.device_id && excludedSet.has(r.device_id)) {
+          hiddenCount += 1;
+          return false;
+        }
+        return true;
+      });
+
+      const myId = getSelfDeviceId(false);
+      excludeSelfBtn.textContent = excludeSelf
+        ? `Exclude My Device: ON${hiddenCount ? ` (${hiddenCount} hidden)` : ""}`
+        : "Exclude My Device: OFF";
+      excludeSelfBtn.className = excludeSelf ? "danger-active" : "secondary";
+
+      const chips = [];
+      if (excludeSelf && myId) {
+        chips.push(`<span class="chip">My Device (${esc(myId.slice(0, 8))}) <button data-restore-dev="__SELF__" title="Include again">×</button></span>`);
+      }
+      for (const id of extraExcluded) {
+        if (excludeSelf && id === myId) continue;
+        chips.push(`<span class="chip">Dev ${esc(id.slice(0, 8))} <button data-restore-dev="${esc(id)}" title="Include again">×</button></span>`);
+      }
+
+      if (chips.length) {
+        exclusionBar.classList.remove("hidden");
+        exclusionBar.innerHTML = `
+          <span>Excluded (${hiddenCount} session${hiddenCount === 1 ? "" : "s"} hidden):</span>
+          ${chips.join("")}
+          <button class="btn-purge" data-purge-excluded="1" title="Permanently delete all Supabase rows for these Device IDs">
+            Purge Excluded Devices
+          </button>
+        `;
+      } else {
+        exclusionBar.classList.add("hidden");
+        exclusionBar.innerHTML = "";
+      }
+
+      // 2. Apply Search Filter
+      const rows = term
+        ? nonExcluded.filter((r) => {
+            const clickText = (r.clicks || []).map((c) => c.label).join(" ");
+            const hay = `${r.city} ${r.region} ${r.country} ${r.ip} ${r.device_id} ${r.page} ${r.referrer} ${clickText}`.toLowerCase();
+            return hay.includes(term);
+          })
+        : nonExcluded;
+
+      // 3. Aggregate Metrics
+      const ipCounts = {};
+      const deviceCounts = {};
+      const sectionStats = {};
+      let totalTimeSum = 0;
+      let totalClicks = 0;
+      let activeNowCount = 0;
+
+      for (const r of rows) {
+        if (r.ip && r.ip !== "Unknown") ipCounts[r.ip] = (ipCounts[r.ip] || 0) + 1;
+        if (r.device_id) deviceCounts[r.device_id] = (deviceCounts[r.device_id] || 0) + 1;
+        totalTimeSum += r.total_seconds || 0;
+        totalClicks += (r.clicks || []).length;
+        if (isSessionActive(r)) activeNowCount += 1;
+
+        for (const [sec, secs] of Object.entries(r.section_seconds || {})) {
+          if (!sectionStats[sec]) sectionStats[sec] = { views: 0, total: 0 };
+          sectionStats[sec].views += 1;
+          sectionStats[sec].total += secs;
+        }
+      }
+
+      const uniqueDevices = Object.keys(deviceCounts).length;
+      const uniqueIps = Object.keys(ipCounts).length;
+      const repeatSessions = rows.filter(
+        (r) => (deviceCounts[r.device_id] || 0) > 1 || (ipCounts[r.ip] || 0) > 1 || r.visit_number > 1
+      ).length;
+
+      // 4. Render KPIs
+      document.getElementById("kpiGrid").innerHTML = `
+        <div class="kpi kpi-live"><span>Active Now</span><strong>${activeNowCount}</strong></div>
+        <div class="kpi"><span>Total Visits</span><strong>${rows.length}</strong></div>
+        <div class="kpi"><span>Unique Devices</span><strong>${uniqueDevices}</strong></div>
+        <div class="kpi"><span>Unique IPs</span><strong>${uniqueIps}</strong></div>
+        <div class="kpi"><span>Reopen Sessions</span><strong>${repeatSessions}</strong></div>
+        <div class="kpi"><span>Avg Time Viewed</span><strong>${fmtSec(rows.length ? totalTimeSum / rows.length : 0)}</strong></div>
+        <div class="kpi"><span>Total Clicks</span><strong>${totalClicks}</strong></div>
+      `;
+
+      // 5. Render Section Table
+      document.getElementById("sectionMeta").textContent = `Based on ${rows.length} matching sessions`;
+      document.getElementById("sectionTable").innerHTML = Object.entries(sectionStats)
+        .sort((a, b) => b[1].total - a[1].total)
+        .map(([sec, st]) => `
+          <tr>
+            <td><strong>${esc(sec)}</strong></td>
+            <td>${st.views}</td>
+            <td>${fmtSec(st.total)}</td>
+            <td>${fmtSec(st.total / st.views)}</td>
+          </tr>
+        `).join("") || `<tr><td colspan="4" style="color:var(--muted)">No section data for current filters.</td></tr>`;
+
+      // 6. Render Main Table
+      if (groupMode === "sessions") {
+        renderSessionsTable(rows, ipCounts, deviceCounts);
+      } else {
+        renderGroupedTable(rows, groupMode);
+      }
+    }
+
+    function renderSessionsTable(rows, ipCounts, deviceCounts) {
+      document.getElementById("mainTableTitle").textContent = "Session Log (Newest First)";
+      document.getElementById("mainTableMeta").textContent = `${rows.length} sessions`;
+      document.getElementById("mainTableHead").innerHTML = `
+        <tr>
+          <th>Time</th>
+          <th>Location &amp; IP</th>
+          <th>Status (Reopen Check)</th>
+          <th>Total Time</th>
+          <th>Section Breakdown</th>
+          <th>Clicks</th>
+          <th></th>
+        </tr>
+      `;
+
+      document.getElementById("mainTableBody").innerHTML = rows.map((r) => {
+        const dt = new Date(r.started_at).toLocaleString();
+        const isRepeatIp = (ipCounts[r.ip] || 0) > 1;
+        const isRepeatDev = (deviceCounts[r.device_id] || 0) > 1 || r.visit_number > 1;
+        const active = isSessionActive(r);
+        const flashClass = recentlyUpdated.has(r.session_id) ? ' class="updated-row"' : "";
+
+        const badges = [];
+        if (active) badges.push(`<span class="badge active-now">● Active Now</span>`);
+        if (isRepeatDev) badges.push(`<span class="badge repeat">Reopen Device (#${r.visit_number || deviceCounts[r.device_id]})</span>`);
+        if (isRepeatIp) badges.push(`<span class="badge repeat">Same IP (${ipCounts[r.ip]}x)</span>`);
+        if (!isRepeatDev && !isRepeatIp) badges.push(`<span class="badge new">First Visit</span>`);
+
+        const secPills = Object.entries(r.section_seconds || {})
+          .map(([k, v]) => `<span class="pill">${esc(k)}: ${fmtSec(v)}</span>`)
+          .join("");
+
+        const clickPills = (r.clicks || [])
+          .map((c) => `<span class="pill">${esc(c.label)} (${c.atSec}s)</span>`)
+          .join("") || `<span style="color:var(--muted)">—</span>`;
+
+        const hideBtn = r.device_id
+          ? `<button class="mini" data-exclude-dev="${esc(r.device_id)}" title="Exclude this Device ID from stats">Hide</button>`
+          : "";
+
+        return `
+          <tr${flashClass}>
+            <td style="white-space:nowrap;">${esc(dt)}<br><small style="color:var(--muted)">${esc(r.screen)} · ${esc(r.page || "/")}</small></td>
+            <td>
+              <strong>${esc(r.city)}, ${esc(r.region)}</strong> (${esc(r.country)})<br>
+              <small style="color:var(--muted)">IP: ${esc(r.ip)} · Dev: ${esc((r.device_id || "").slice(0, 8))}</small>${hideBtn}
+            </td>
+            <td>${badges.join("")}</td>
+            <td><strong>${fmtSec(r.total_seconds)}</strong></td>
+            <td>${secPills || "—"}</td>
+            <td>${clickPills}</td>
+            <td style="white-space:nowrap; text-align:right;">
+              <button class="btn-del" data-delete-session="${esc(r.session_id)}" title="Permanently delete this session">Delete</button>
+            </td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="7" style="color:var(--muted)">No sessions match the current filters.</td></tr>`;
+    }
+
+    function renderGroupedTable(rows, mode) {
+      const openKeys = new Set(
+        [...document.querySelectorAll("details.visit-list[open]")].map((d) => d.dataset.groupKey)
+      );
+
+      const byDevice = mode === "device";
+      const groups = new Map();
+
+      for (const r of rows) {
+        const key = byDevice ? (r.device_id || "Unknown") : (r.ip || "Unknown");
+        if (!groups.has(key)) {
+          groups.set(key, {
+            key,
+            sessions: [],
+            totalSeconds: 0,
+            sectionTotals: {},
+            clickCounts: {},
+            locations: new Set(),
+            ips: new Set(),
+            devices: new Set(),
+            latestAt: r.started_at,
+            earliestAt: r.started_at,
+            hasActive: false,
+            hasFlash: false,
+          });
+        }
+        const g = groups.get(key);
+        g.sessions.push(r);
+        g.totalSeconds += r.total_seconds || 0;
+        if (r.started_at > g.latestAt) g.latestAt = r.started_at;
+        if (r.started_at < g.earliestAt) g.earliestAt = r.started_at;
+        if (isSessionActive(r)) g.hasActive = true;
+        if (recentlyUpdated.has(r.session_id)) g.hasFlash = true;
+        if (r.city && r.city !== "Unknown") g.locations.add(`${r.city}, ${r.region} (${r.country})`);
+        if (r.ip && r.ip !== "Unknown") g.ips.add(r.ip);
+        if (r.device_id) g.devices.add(r.device_id);
+
+        for (const [sec, secs] of Object.entries(r.section_seconds || {})) {
+          g.sectionTotals[sec] = (g.sectionTotals[sec] || 0) + secs;
+        }
+        for (const c of r.clicks || []) {
+          g.clickCounts[c.label] = (g.clickCounts[c.label] || 0) + 1;
+        }
+      }
+
+      const sorted = [...groups.values()].sort(
+        (a, b) => b.sessions.length - a.sessions.length || b.latestAt.localeCompare(a.latestAt)
+      );
+
+      document.getElementById("mainTableTitle").textContent =
+        byDevice ? "Reopens Grouped by Device ID" : "Reopens Grouped by IP Address";
+      document.getElementById("mainTableMeta").textContent =
+        `${sorted.length} unique ${byDevice ? "devices" : "IPs"} across ${rows.length} sessions`;
+
+      document.getElementById("mainTableHead").innerHTML = `
+        <tr>
+          <th>${byDevice ? "Device ID &amp; Seen IPs" : "IP Address &amp; Devices"}</th>
+          <th>Visits</th>
+          <th>Time Span</th>
+          <th>Total Time</th>
+          <th>Combined Sections</th>
+          <th>Combined Clicks</th>
+        </tr>
+      `;
+
+      document.getElementById("mainTableBody").innerHTML = sorted.map((g) => {
+        const count = g.sessions.length;
+        const locs = [...g.locations].join(" · ") || "Unknown Location";
+        const badgeClass = count > 1 ? "repeat" : "new";
+        const badgeText = count > 1 ? `${count} visits (Reopen)` : "1 visit";
+        const flashClass = g.hasFlash ? ' class="updated-row"' : "";
+        const isOpen = openKeys.has(g.key) ? " open" : "";
+
+        const secPills = Object.entries(g.sectionTotals)
+          .sort((a, b) => b[1] - a[1])
+          .map(([k, v]) => `<span class="pill">${esc(k)}: ${fmtSec(v)}</span>`)
+          .join("");
+
+        const clickPills = Object.entries(g.clickCounts)
+          .sort((a, b) => b[1] - a[1])
+          .map(([label, n]) => `<span class="pill">${esc(label)}${n > 1 ? ` ×${n}` : ""}</span>`)
+          .join("") || `<span style="color:var(--muted)">—</span>`;
+
+        const subVisitsHtml = g.sessions.map((s) => `
+          <div class="sub-visit">
+            <span>
+              <strong>${esc(new Date(s.started_at).toLocaleString())}</strong>
+              ${isSessionActive(s) ? '· <strong style="color:var(--badge-new)">Active</strong>' : ""}
+              · ${fmtSec(s.total_seconds)} · ${esc(s.city)} (${esc(s.ip)}) · ${(s.clicks || []).length} clicks
+            </span>
+            <button class="btn-del" data-delete-session="${esc(s.session_id)}" title="Delete this visit">Delete</button>
+          </div>
+        `).join("");
+
+        const primaryId = byDevice
+          ? `<strong>Dev: ${esc(g.key.slice(0, 12))}</strong>
+             <button class="mini" data-exclude-dev="${esc(g.key)}" title="Exclude this Device ID">Hide</button>
+             <br><small style="color:var(--muted)">${esc(locs)}<br>IPs (${g.ips.size}): ${esc([...g.ips].join(", ") || "Unknown")}</small>`
+          : `<strong>${esc(g.key)}</strong>
+             <br><small style="color:var(--muted)">${esc(locs)}<br>Devices (${g.devices.size}): ${
+               [...g.devices].map((d) =>
+                 `${esc(d.slice(0, 8))}<button class="mini" data-exclude-dev="${esc(d)}" title="Exclude device">Hide</button>`
+               ).join(" ") || "Unknown"
+             }</small>`;
+
+        return `
+          <tr${flashClass}>
+            <td>
+              ${primaryId}
+              <details class="visit-list" data-group-key="${esc(g.key)}"${isOpen}>
+                <summary>View ${count} individual visit${count > 1 ? "s" : ""}</summary>
+                ${subVisitsHtml}
+              </details>
+            </td>
+            <td>
+              ${g.hasActive ? `<span class="badge active-now">● Active Now</span>` : ""}
+              <span class="badge ${badgeClass}">${badgeText}</span>
+            </td>
+            <td style="white-space:nowrap;">
+              <small style="color:var(--muted)">Latest:</small> ${esc(new Date(g.latestAt).toLocaleString())}
+              ${count > 1 ? `<br><small style="color:var(--muted)">First:</small> ${esc(new Date(g.earliestAt).toLocaleString())}` : ""}
+            </td>
+            <td>
+              <strong>${fmtSec(g.totalSeconds)}</strong>
+              ${count > 1 ? `<br><small style="color:var(--muted)">Avg ${fmtSec(g.totalSeconds / count)}/visit</small>` : ""}
+            </td>
+            <td>${secPills || "—"}</td>
+            <td>${clickPills}</td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="6" style="color:var(--muted)">No matching records.</td></tr>`;
+    }
+  </script>
+</body>
+</html>
