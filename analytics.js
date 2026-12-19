@@ -6,14 +6,46 @@
   // ──────────────────────────────────────────────────────────
 
 
-  // 1. Persistent Device ID & Reopen Counter
-  let deviceId = localStorage.getItem("analytics_device_id");
+
+  // 1. Resilient Device ID (localStorage + Cookie backup) & Reopen Counter
+  function readCookie(name) {
+    const m = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+    return m ? decodeURIComponent(m[1]) : null;
+  }
+  function writeCookie(name, value) {
+    document.cookie = `${name}=${encodeURIComponent(value)}; max-age=31536000; path=/; SameSite=Lax`;
+  }
+
+  let deviceId = localStorage.getItem("analytics_device_id") || readCookie("analytics_device_id");
   const visitNumber = parseInt(localStorage.getItem("analytics_visit_count") || "0", 10) + 1;
   if (!deviceId) {
     deviceId = crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2);
-    localStorage.setItem("analytics_device_id", deviceId);
   }
-  localStorage.setItem("analytics_visit_count", String(visitNumber));
+  try {
+    localStorage.setItem("analytics_device_id", deviceId);
+    localStorage.setItem("analytics_visit_count", String(visitNumber));
+  } catch { /* Private mode fallback */ }
+  writeCookie("analytics_device_id", deviceId);
+
+  // 2. Capture URL Share Tag (?g=, ?ref=, ?guest=, ?tag=, ?from=, ?utm_source=)
+  function captureUrlTag() {
+    const params = new URLSearchParams(location.search);
+    const keys = ["g", "ref", "guest", "tag", "from", "utm_source"];
+    let found = "";
+    for (const k of keys) {
+      const v = (params.get(k) || "").trim();
+      if (v) {
+        found = v.slice(0, 40);
+        break;
+      }
+    }
+    if (found) {
+      try { localStorage.setItem("analytics_url_tag", found); } catch {}
+      writeCookie("analytics_url_tag", found);
+      return found;
+    }
+    return localStorage.getItem("analytics_url_tag") || readCookie("analytics_url_tag") || "";
+  }
 
   const sessionId = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
@@ -33,11 +65,93 @@
     p_section_seconds: {},
     p_clicks: [],
     p_device_model: "Unknown",
+    p_fingerprint_id: "Unknown",
+    p_url_tag: captureUrlTag(),
   };
 
   let dirty = true;
 
-  // 2. Fetch IP & Geographical Area
+  // 3. Lightweight Hardware Fingerprint (WebGL GPU + Canvas + Screen + DPR + CPU + Timezone)
+  function getWebGLSignature() {
+    try {
+      const c = document.createElement("canvas");
+      const gl = c.getContext("webgl") || c.getContext("experimental-webgl");
+      if (!gl) return "no-webgl";
+      const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+      const vendor = dbg ? gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR);
+      const renderer = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+      return `${vendor || ""}|${renderer || ""}`;
+    } catch {
+      return "webgl-err";
+    }
+  }
+
+  function getCanvasSignature() {
+    try {
+      const c = document.createElement("canvas");
+      c.width = 220;
+      c.height = 48;
+      const ctx = c.getContext("2d");
+      if (!ctx) return "no-2d";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = "#f0e6d2";
+      ctx.fillRect(0, 0, 220, 48);
+      ctx.fillStyle = "#2b4c7e";
+      ctx.font = "15px 'Arial', sans-serif";
+      ctx.fillText("fp-sig-2026 ✦ 123", 8, 8);
+      ctx.strokeStyle = "rgba(180, 60, 90, 0.7)";
+      ctx.beginPath();
+      ctx.arc(170, 24, 16, 0, Math.PI * 1.5);
+      ctx.stroke();
+      return c.toDataURL().slice(-64);
+    } catch {
+      return "canvas-err";
+    }
+  }
+
+  async function hashShort(str) {
+    try {
+      if (crypto?.subtle) {
+        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+        return [...new Uint8Array(buf)]
+          .slice(0, 6)
+          .map((b) => b.toString(16).padStart(2, "0"))
+          .join("");
+      }
+    } catch {}
+    // Deterministic fallback for non-HTTPS local testing
+    let h1 = 0xdeadbeef;
+    let h2 = 0x41c6ce57;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return ((h2 >>> 0).toString(16).padStart(8, "0") + (h1 >>> 0).toString(16).padStart(8, "0")).slice(0, 12);
+  }
+
+  async function computeFingerprint() {
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || String(new Date().getTimezoneOffset());
+      const raw = [
+        getWebGLSignature(),
+        getCanvasSignature(),
+        `${screen.width}x${screen.height}x${screen.colorDepth || 0}`,
+        String(Math.round((window.devicePixelRatio || 1) * 100)),
+        String(navigator.hardwareConcurrency || 0),
+        String(navigator.deviceMemory || 0),
+        String(navigator.maxTouchPoints || 0),
+        tz,
+        navigator.platform || "",
+      ].join("||");
+      state.p_fingerprint_id = await hashShort(raw);
+      dirty = true;
+    } catch {}
+  }
+
+  // 4. Fetch IP & Geographical Area
   async function fetchGeo() {
     try {
       const res = await fetch("https://ipwho.is/");
@@ -49,12 +163,10 @@
         state.p_country = data.country || "Unknown";
         dirty = true;
       }
-    } catch {
-      // Blocked by ad-blocker or offline; time & click tracking still runs
-    }
+    } catch {}
   }
 
-  // 3. Detect Device Model & Browser
+  // 5. Detect Device Model & Browser
   async function detectDeviceModel() {
     const ua = navigator.userAgent || "";
     const browser =
@@ -68,7 +180,6 @@
       /CriOS|Chrome/i.test(ua) ? "Chrome" :
       /Safari/i.test(ua) ? "Safari" : "Browser";
 
-    // High-entropy Client Hints (Android Chrome/Edge/Samsung/Opera)
     if (navigator.userAgentData?.getHighEntropyValues) {
       try {
         const hints = await navigator.userAgentData.getHighEntropyValues([
@@ -88,12 +199,9 @@
           dirty = true;
           return;
         }
-      } catch {
-        // Fall through to UA parsing
-      }
+      } catch {}
     }
 
-    // Fallback UA parsing (iPhone/iPad, Firefox, Android in-app WebViews)
     if (/iPhone/i.test(ua)) {
       state.p_device_model = `iPhone (${browser})`;
     } else if (/iPad/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) {
@@ -112,7 +220,7 @@
     dirty = true;
   }
 
-  // 4. Section-Wise Visibility & Active Time Tracker
+  // 6. Section-Wise Visibility & Active Time Tracker
   const visibilityMap = new Map();
   let activeSection = "hero-parallax";
 
@@ -150,7 +258,7 @@
     }
   }, 1000);
 
-  // 5. Click Tracking (links, buttons, [data-track], and Swiper pagination dots)
+  // 7. Click Tracking
   document.addEventListener("click", (e) => {
     const el = e.target.closest("[data-track], a, button, .swiper-pagination-bullet");
     if (!el || state.p_clicks.length >= 50) return;
@@ -176,7 +284,7 @@
     syncToSupabase();
   });
 
-  // 6. Sync Engine (apikey-only header works with both sb_publishable_ and legacy anon keys)
+  // 8. Sync Engine
   function syncToSupabase() {
     if (!dirty) return;
     dirty = false;
@@ -193,7 +301,7 @@
     });
   }
 
-  Promise.allSettled([fetchGeo(), detectDeviceModel()]).finally(() => syncToSupabase());
+  Promise.allSettled([fetchGeo(), detectDeviceModel(), computeFingerprint()]).finally(() => syncToSupabase());
   setInterval(syncToSupabase, SYNC_INTERVAL_MS);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") syncToSupabase();

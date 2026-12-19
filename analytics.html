@@ -12,6 +12,7 @@
       --badge-new-bg: rgba(16, 185, 129, 0.18); --badge-new: #34d399;
       --ip-tag-bg: rgba(56, 189, 248, 0.16); --ip-tag: #7dd3fc;
       --dev-tag-bg: rgba(167, 139, 250, 0.18); --dev-tag: #c4b5fd;
+      --url-tag-bg: rgba(236, 72, 153, 0.16); --url-tag: #f472b6;
       --danger-bg: rgba(248, 113, 113, 0.15); --danger: #f87171;
       --flash-bg: rgba(56, 189, 248, 0.16);
     }
@@ -22,6 +23,7 @@
       --badge-new-bg: #d1fae5; --badge-new: #047857;
       --ip-tag-bg: #e0f2fe; --ip-tag: #0369a1;
       --dev-tag-bg: #ede9fe; --dev-tag: #6d28d9;
+      --url-tag-bg: #fce7f3; --url-tag: #be185d;
       --danger-bg: #fee2e2; --danger: #b91c1c;
       --flash-bg: rgba(2, 132, 199, 0.12);
     }
@@ -49,16 +51,11 @@
     input:focus { outline: none; border-color: var(--accent); }
     button { background: var(--accent); color: #0f172a; font-weight: 600; cursor: pointer; border: none; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
-    button.secondary {
-      background: var(--card); color: var(--text); border: 1px solid var(--border);
-    }
+    button.secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
     button.secondary:hover { border-color: var(--accent); }
-    button.danger-active {
-      background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger);
-    }
+    button.danger-active { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger); }
     button.live-on {
-      background: var(--badge-new-bg); color: var(--badge-new);
-      border: 1px solid var(--badge-new);
+      background: var(--badge-new-bg); color: var(--badge-new); border: 1px solid var(--badge-new);
       display: inline-flex; align-items: center; gap: 7px;
     }
     button.live-off {
@@ -73,9 +70,9 @@
     button.mini-name:hover { color: var(--accent); border-color: var(--accent); }
     button.mini-dev:hover { color: var(--dev-tag); border-color: var(--dev-tag); }
 
-    /* Named IP & Device Badges */
+    /* Tag Badges */
     .tag-row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 4px; }
-    button.ip-tag, button.dev-tag {
+    button.ip-tag, button.dev-tag, span.url-tag {
       display: inline-flex; align-items: center; gap: 4px;
       padding: 2px 8px; font-size: 11px; border-radius: 999px;
       font-weight: 600; white-space: nowrap;
@@ -90,14 +87,16 @@
       border: 1px solid rgba(167, 139, 250, 0.4);
     }
     button.dev-tag:hover { border-color: var(--dev-tag); }
+    span.url-tag {
+      background: var(--url-tag-bg); color: var(--url-tag);
+      border: 1px solid rgba(236, 72, 153, 0.35);
+    }
 
     button.btn-del {
       padding: 4px 9px; font-size: 11px; border-radius: 6px;
       background: transparent; color: var(--muted); border: 1px solid var(--border);
     }
-    button.btn-del:hover {
-      background: var(--danger-bg); color: var(--danger); border-color: var(--danger);
-    }
+    button.btn-del:hover { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); }
     button.btn-purge {
       margin-left: auto; padding: 5px 11px; font-size: 12px; border-radius: 7px;
       background: var(--danger); color: #ffffff; border: none; font-weight: 600;
@@ -105,10 +104,7 @@
     button.btn-purge:hover { opacity: 0.9; }
 
     /* Pulsing Live Dot */
-    .dot {
-      width: 8px; height: 8px; border-radius: 50%; display: inline-block;
-      background: var(--muted);
-    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--muted); }
     .dot.live {
       background: var(--badge-new);
       box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7);
@@ -121,7 +117,6 @@
       70% { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); }
       100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
     }
-
     @keyframes rowFlash {
       0% { background-color: var(--flash-bg); }
       100% { background-color: transparent; }
@@ -147,7 +142,7 @@
 
     .segmented {
       display: inline-flex; background: var(--surface); border: 1px solid var(--border);
-      border-radius: 8px; padding: 2px;
+      border-radius: 8px; padding: 2px; flex-wrap: wrap;
     }
     .segmented button {
       background: transparent; color: var(--muted); border: none;
@@ -168,13 +163,11 @@
       border: 1px solid rgba(248, 113, 113, 0.35);
       padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
     }
-    .chip button {
-      background: none; border: none; color: inherit; padding: 0; font-size: 13px; line-height: 1;
-    }
+    .chip button { background: none; border: none; color: inherit; padding: 0; font-size: 13px; line-height: 1; }
 
     /* KPIs & Tables */
     .kpis {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
       gap: 12px; margin-bottom: 18px;
     }
     .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
@@ -205,29 +198,26 @@
     }
     .badge.repeat { background: var(--badge-repeat-bg); color: var(--badge-repeat); }
     .badge.new { background: var(--badge-new-bg); color: var(--badge-new); }
+    .badge.merged { background: var(--dev-tag-bg); color: var(--dev-tag); }
     .badge.active-now {
       background: var(--badge-new-bg); color: var(--badge-new);
       border: 1px solid rgba(52, 211, 153, 0.45);
     }
-    .device-line {
-      display: inline-block; margin-top: 3px; font-size: 12px; color: var(--text);
-    }
+    .device-line { display: inline-block; margin-top: 3px; font-size: 12px; color: var(--text); }
     .pill {
       display: inline-block; background: var(--surface); border: 1px solid var(--border);
       padding: 2px 7px; border-radius: 6px; margin: 2px 4px 2px 0; font-size: 12px;
     }
     .error { color: var(--danger); font-size: 13px; margin-top: 8px; }
 
-    /* Expandable visit list in grouped view */
     details.visit-list { margin-top: 6px; }
-    details.visit-list summary {
-      cursor: pointer; font-size: 12px; color: var(--accent); user-select: none;
-    }
+    details.visit-list summary { cursor: pointer; font-size: 12px; color: var(--accent); user-select: none; }
     .sub-visit {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       font-size: 12px; color: var(--muted); padding: 4px 0 4px 10px;
       border-left: 2px solid var(--border); margin-top: 4px;
     }
+    .sub-visit-actions { display: inline-flex; gap: 4px; align-items: center; flex-shrink: 0; }
   </style>
 </head>
 <body>
@@ -280,15 +270,16 @@
           type="search"
           id="searchInput"
           class="search-input"
-          placeholder="Search visitor name, IP name, model, city..."
+          placeholder="Search name, ?tag, FP, model, IP, city..."
         />
       </div>
 
       <div class="toolbar-group">
         <div class="segmented" id="groupToggle">
-          <button data-mode="sessions" class="active">All Sessions</button>
-          <button data-mode="device">Group by Device</button>
-          <button data-mode="ip">Group by IP</button>
+          <button data-mode="merged" class="active">Merged People</button>
+          <button data-mode="sessions">All Sessions</button>
+          <button data-mode="device">By Device</button>
+          <button data-mode="ip">By IP</button>
         </div>
       </div>
     </div>
@@ -314,7 +305,7 @@
 
     <div class="panel">
       <div class="panel-head">
-        <h3 id="mainTableTitle">Session Log (Newest First)</h3>
+        <h3 id="mainTableTitle">Merged People (Auto-Linked by Device + Hardware Fingerprint + Name)</h3>
         <span class="panel-sub" id="mainTableMeta"></span>
       </div>
       <table>
@@ -345,8 +336,10 @@
     let rawRows = [];
     let ipLabels = new Map();     // ip -> custom label
     let deviceLabels = new Map(); // device_id -> custom label
+    let fpLabels = new Map();     // fingerprint_id -> custom label
+    let currentClusters = [];     // Latest merged person clusters for quick lookup
     let currentUserId = null;
-    let groupMode = "sessions";
+    let groupMode = "merged";     // 'merged' | 'sessions' | 'device' | 'ip'
     let excludeSelf = localStorage.getItem(LS_EXCLUDE_SELF) === "true";
     let extraExcluded = new Set(JSON.parse(localStorage.getItem(LS_EXTRA_EXCLUDED) || "[]"));
 
@@ -402,11 +395,27 @@
       return `${y}-${m}-${day}`;
     };
 
+    const isValidFp = (fp) => Boolean(fp && fp !== "Unknown");
+
+    // Resolve person name: explicit Device label overrides Fingerprint label
+    function resolvePersonName(row) {
+      if (row.device_id && deviceLabels.has(row.device_id)) {
+        return { name: deviceLabels.get(row.device_id), source: "device" };
+      }
+      if (isValidFp(row.fingerprint_id) && fpLabels.has(row.fingerprint_id)) {
+        return { name: fpLabels.get(row.fingerprint_id), source: "fingerprint" };
+      }
+      return { name: "", source: "" };
+    }
+
     function getDeviceLabel(row) {
       if (row.device_model && row.device_model !== "Unknown") return row.device_model;
       const ua = row.user_agent || "";
       if (!ua) return "Unknown Device";
       const browser =
+        /WhatsApp/i.test(ua) ? "WhatsApp" :
+        /Instagram/i.test(ua) ? "Instagram" :
+        /FBAN|FBAV/i.test(ua) ? "Facebook" :
         /Edg\//i.test(ua) ? "Edge" :
         /SamsungBrowser/i.test(ua) ? "Samsung" :
         /Firefox|FxiOS/i.test(ua) ? "Firefox" :
@@ -429,18 +438,22 @@
       if (!ip || ip === "Unknown") return "";
       const existing = ipLabels.get(ip);
       if (existing) {
-        return `<button class="ip-tag" data-name-ip="${esc(ip)}" title="Click to rename or clear IP label">🌐 ${esc(existing)} ✎</button>`;
+        return `<button class="ip-tag" data-name-ip="${esc(ip)}" title="Rename or clear IP/network label">🌐 ${esc(existing)} ✎</button>`;
       }
       return `<button class="mini mini-name" data-name-ip="${esc(ip)}" title="Assign a network/IP name">Name IP</button>`;
     }
 
-    function renderDeviceTagHtml(deviceId) {
-      if (!deviceId || deviceId === "Unknown") return "";
-      const existing = deviceLabels.get(deviceId);
-      if (existing) {
-        return `<button class="dev-tag" data-name-dev="${esc(deviceId)}" title="Click to rename or clear Device label (persists across IP changes)">👤 ${esc(existing)} ✎</button>`;
+    function renderSessionPersonTagHtml(row) {
+      const { name, source } = resolvePersonName(row);
+      const fpAttr = isValidFp(row.fingerprint_id) ? ` data-fp-id="${esc(row.fingerprint_id)}"` : "";
+      const tagAttr = row.url_tag ? ` data-url-tag="${esc(row.url_tag)}"` : "";
+      if (name) {
+        const tip = source === "fingerprint"
+          ? "Matched via Hardware Fingerprint — click to rename or split this device"
+          : "Click to rename or clear this visitor's name";
+        return `<button class="dev-tag" data-name-dev="${esc(row.device_id || "")}"${fpAttr}${tagAttr} title="${tip}">👤 ${esc(name)} ✎</button>`;
       }
-      return `<button class="mini mini-dev" data-name-dev="${esc(deviceId)}" title="Assign a visitor/device name (persists when mobile IP changes)">Name Device</button>`;
+      return `<button class="mini mini-dev" data-name-dev="${esc(row.device_id || "")}"${fpAttr}${tagAttr} title="Name this visitor (locks across IP changes &amp; Incognito)">Name Person</button>`;
     }
 
     function isWithinDateFilter(isoStr) {
@@ -479,7 +492,125 @@
       localStorage.setItem(LS_EXTRA_EXCLUDED, JSON.stringify([...extraExcluded]));
     }
 
-    // ── IP & DEVICE NAMING (Saved in Supabase) ────────────────
+    // ── UNION-FIND AUTO-MERGING (Device ID + Hardware Fingerprint + Matching Name) ──
+    function buildMergedClusters(rows) {
+      const n = rows.length;
+      if (!n) return [];
+
+      const parent = Array.from({ length: n }, (_, i) => i);
+      const find = (x) => (parent[x] === x ? x : (parent[x] = find(parent[x])));
+      const union = (a, b) => {
+        const ra = find(a);
+        const rb = find(b);
+        if (ra !== rb) parent[rb] = ra;
+      };
+
+      const devFirst = new Map();
+      const nameFirst = new Map();
+      const fpGroups = new Map();
+
+      for (let i = 0; i < n; i++) {
+        const r = rows[i];
+
+        // 1. Always merge exact same device_id
+        if (r.device_id) {
+          if (devFirst.has(r.device_id)) union(i, devFirst.get(r.device_id));
+          else devFirst.set(r.device_id, i);
+        }
+
+        // 2. Always merge sessions assigned the exact same Person Name
+        const resolved = resolvePersonName(r).name.trim().toLowerCase();
+        if (resolved) {
+          if (nameFirst.has(resolved)) union(i, nameFirst.get(resolved));
+          else nameFirst.set(resolved, i);
+        }
+
+        // Collect hardware fingerprint candidates
+        if (isValidFp(r.fingerprint_id)) {
+          if (!fpGroups.has(r.fingerprint_id)) fpGroups.set(r.fingerprint_id, []);
+          fpGroups.get(r.fingerprint_id).push(i);
+        }
+      }
+
+      // 3. Merge by hardware fingerprint_id ONLY when explicit device names do not conflict
+      //    (prevents merging two family members who own identical iPhone models once renamed)
+      for (const idxs of fpGroups.values()) {
+        for (let a = 0; a < idxs.length; a++) {
+          const i = idxs[a];
+          const explicitI = rows[i].device_id ? (deviceLabels.get(rows[i].device_id) || "").trim().toLowerCase() : "";
+          for (let b = a + 1; b < idxs.length; b++) {
+            const j = idxs[b];
+            const explicitJ = rows[j].device_id ? (deviceLabels.get(rows[j].device_id) || "").trim().toLowerCase() : "";
+            if (explicitI && explicitJ && explicitI !== explicitJ) continue;
+            union(i, j);
+          }
+        }
+      }
+
+      // Assemble merged people objects
+      const map = new Map();
+      for (let i = 0; i < n; i++) {
+        const root = find(i);
+        const r = rows[i];
+        if (!map.has(root)) {
+          map.set(root, {
+            id: `p_${root}`,
+            sessions: [],
+            devices: new Set(),
+            fps: new Set(),
+            ips: new Set(),
+            models: new Set(),
+            locations: new Set(),
+            urlTags: new Set(),
+            names: new Set(),
+            totalSeconds: 0,
+            sectionTotals: {},
+            clickCounts: {},
+            latestAt: r.started_at,
+            earliestAt: r.started_at,
+            hasActive: false,
+            hasFlash: false,
+          });
+        }
+        const c = map.get(root);
+        c.sessions.push(r);
+        c.totalSeconds += r.total_seconds || 0;
+        if (r.started_at > c.latestAt) c.latestAt = r.started_at;
+        if (r.started_at < c.earliestAt) c.earliestAt = r.started_at;
+        if (isSessionActive(r)) c.hasActive = true;
+        if (recentlyUpdated.has(r.session_id)) c.hasFlash = true;
+        if (r.device_id) c.devices.add(r.device_id);
+        if (isValidFp(r.fingerprint_id)) c.fps.add(r.fingerprint_id);
+        if (r.ip && r.ip !== "Unknown") c.ips.add(r.ip);
+        if (r.city && r.city !== "Unknown") c.locations.add(`${r.city}, ${r.region} (${r.country})`);
+        if (r.url_tag) c.urlTags.add(r.url_tag);
+        c.models.add(getDeviceLabel(r));
+
+        const pn = resolvePersonName(r).name;
+        if (pn) c.names.add(pn);
+
+        for (const [sec, secs] of Object.entries(r.section_seconds || {})) {
+          c.sectionTotals[sec] = (c.sectionTotals[sec] || 0) + secs;
+        }
+        for (const clk of r.clicks || []) {
+          c.clickCounts[clk.label] = (c.clickCounts[clk.label] || 0) + 1;
+        }
+      }
+
+      const clusters = [...map.values()].map((c) => {
+        // Stable key for preserving open <details> rows across Realtime renders
+        const stableParts = [...c.devices].sort();
+        c.stableKey = stableParts[0] || [...c.fps].sort()[0] || c.id;
+        c.displayName = [...c.names][0] || "";
+        return c;
+      });
+
+      return clusters.sort(
+        (a, b) => b.sessions.length - a.sessions.length || b.latestAt.localeCompare(a.latestAt)
+      );
+    }
+
+    // ── NAMING ACTIONS (Saved in Supabase) ────────────────────
     async function promptIpLabel(ip) {
       if (!ip || ip === "Unknown") return;
       const current = ipLabels.get(ip) || "";
@@ -494,52 +625,107 @@
 
       if (!trimmed) {
         const { error } = await supabase.from("ip_labels").delete().eq("ip", ip);
-        if (error) {
-          dashError.textContent = `Could not remove IP name: ${error.message}`;
-          return;
-        }
+        if (error) { dashError.textContent = `Could not remove IP name: ${error.message}`; return; }
         ipLabels.delete(ip);
       } else {
         const { error } = await supabase
           .from("ip_labels")
           .upsert({ ip, label: trimmed, updated_at: new Date().toISOString() });
-        if (error) {
-          dashError.textContent = `Could not save IP name: ${error.message}`;
-          return;
-        }
+        if (error) { dashError.textContent = `Could not save IP name: ${error.message}`; return; }
         ipLabels.set(ip, trimmed);
       }
       render();
     }
 
-    async function promptDeviceLabel(deviceId) {
-      if (!deviceId || deviceId === "Unknown") return;
-      const current = deviceLabels.get(deviceId) || "";
+    async function promptSingleDeviceName(deviceId, fpId, urlTag) {
+      if (!deviceId) return;
+      const current = deviceLabels.get(deviceId) || (isValidFp(fpId) ? fpLabels.get(fpId) : "") || urlTag || "";
       const input = window.prompt(
-        `Enter a visitor/device name for Device ${deviceId.slice(0, 12)}\n(Stays attached even when their mobile IP changes. Leave blank to remove):`,
+        `Name this visitor (Device ${deviceId.slice(0, 8)}${isValidFp(fpId) ? ` · FP ${fpId}` : ""})\n` +
+        `Tip: Give two devices the exact same name to merge them into one person.\n` +
+        `(Leave blank and click OK to clear):`,
         current
       );
       if (input === null) return;
 
       const trimmed = input.trim();
+      const nowIso = new Date().toISOString();
       dashError.textContent = "";
 
       if (!trimmed) {
         const { error } = await supabase.from("device_labels").delete().eq("device_id", deviceId);
-        if (error) {
-          dashError.textContent = `Could not remove Device name: ${error.message}`;
-          return;
-        }
+        if (error) { dashError.textContent = `Could not clear device name: ${error.message}`; return; }
         deviceLabels.delete(deviceId);
+        // Only clear fingerprint label if no other device shares it under a different name
+        if (isValidFp(fpId) && fpLabels.has(fpId)) {
+          await supabase.from("fingerprint_labels").delete().eq("fingerprint_id", fpId);
+          fpLabels.delete(fpId);
+        }
       } else {
         const { error } = await supabase
           .from("device_labels")
-          .upsert({ device_id: deviceId, label: trimmed, updated_at: new Date().toISOString() });
-        if (error) {
-          dashError.textContent = `Could not save Device name: ${error.message}`;
-          return;
-        }
+          .upsert({ device_id: deviceId, label: trimmed, updated_at: nowIso });
+        if (error) { dashError.textContent = `Could not save device name: ${error.message}`; return; }
         deviceLabels.set(deviceId, trimmed);
+
+        // Also lock fingerprint_id so future Incognito/WhatsApp sessions auto-inherit this name
+        // (unless another named device already owns that exact fingerprint under a different name)
+        if (isValidFp(fpId)) {
+          const existingFpName = fpLabels.get(fpId);
+          const conflictExists = existingFpName && existingFpName.toLowerCase() !== trimmed.toLowerCase() &&
+            rawRows.some((r) => r.fingerprint_id === fpId && r.device_id !== deviceId && deviceLabels.has(r.device_id));
+          if (!conflictExists) {
+            const { error: fpErr } = await supabase
+              .from("fingerprint_labels")
+              .upsert({ fingerprint_id: fpId, label: trimmed, updated_at: nowIso });
+            if (!fpErr) fpLabels.set(fpId, trimmed);
+          }
+        }
+      }
+      render();
+    }
+
+    async function promptClusterName(stableKey) {
+      const cluster = currentClusters.find((c) => c.stableKey === stableKey);
+      if (!cluster) return;
+
+      const suggested = cluster.displayName || [...cluster.urlTags][0] || "";
+      const input = window.prompt(
+        `Name this merged visitor (${cluster.devices.size} device ID${cluster.devices.size === 1 ? "" : "s"}, ${cluster.fps.size} hardware FP${cluster.fps.size === 1 ? "" : "s"})\n` +
+        `Locks their name across IP changes, Incognito & browser switches.\n` +
+        `(Leave blank and click OK to clear):`,
+        suggested
+      );
+      if (input === null) return;
+
+      const trimmed = input.trim();
+      const nowIso = new Date().toISOString();
+      const devIds = [...cluster.devices];
+      const fpIds = [...cluster.fps];
+      dashError.textContent = "";
+
+      if (!trimmed) {
+        if (devIds.length) {
+          const { error } = await supabase.from("device_labels").delete().in("device_id", devIds);
+          if (error) { dashError.textContent = `Could not clear names: ${error.message}`; return; }
+          devIds.forEach((id) => deviceLabels.delete(id));
+        }
+        if (fpIds.length) {
+          await supabase.from("fingerprint_labels").delete().in("fingerprint_id", fpIds);
+          fpIds.forEach((id) => fpLabels.delete(id));
+        }
+      } else {
+        if (devIds.length) {
+          const payload = devIds.map((device_id) => ({ device_id, label: trimmed, updated_at: nowIso }));
+          const { error } = await supabase.from("device_labels").upsert(payload);
+          if (error) { dashError.textContent = `Could not save device names: ${error.message}`; return; }
+          devIds.forEach((id) => deviceLabels.set(id, trimmed));
+        }
+        if (fpIds.length) {
+          const payload = fpIds.map((fingerprint_id) => ({ fingerprint_id, label: trimmed, updated_at: nowIso }));
+          const { error } = await supabase.from("fingerprint_labels").upsert(payload);
+          if (!error) fpIds.forEach((id) => fpLabels.set(id, trimmed));
+        }
       }
       render();
     }
@@ -547,18 +733,15 @@
     // ── DELETE ACTIONS ────────────────────────────────────────
     async function deleteSingleSession(sessionId, btnEl) {
       const row = rawRows.find((r) => r.session_id === sessionId);
-      const devName = row?.device_id && deviceLabels.get(row.device_id) ? `${deviceLabels.get(row.device_id)} · ` : "";
+      const pn = row ? resolvePersonName(row).name : "";
       const summary = row
-        ? `${devName}${row.city || "Unknown"} (${row.ip || "Unknown"}) on ${new Date(row.started_at).toLocaleString()}`
+        ? `${pn ? `${pn} · ` : ""}${row.city || "Unknown"} (${row.ip || "Unknown"}) on ${new Date(row.started_at).toLocaleString()}`
         : sessionId;
 
       if (!window.confirm(`Permanently delete this session?\n\n${summary}`)) return;
 
       dashError.textContent = "";
-      if (btnEl) {
-        btnEl.disabled = true;
-        btnEl.textContent = "...";
-      }
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = "..."; }
 
       const { data, error } = await supabase
         .from("analytics_sessions")
@@ -571,10 +754,8 @@
         if (btnEl) { btnEl.disabled = false; btnEl.textContent = "Delete"; }
         return;
       }
-
       if (!data || data.length === 0) {
-        dashError.textContent =
-          "Delete returned 0 rows. Check that your signed-in email matches the 'Admin delete only' RLS policy.";
+        dashError.textContent = "Delete returned 0 rows. Verify your admin email in the 'Admin delete only' RLS policy.";
         if (btnEl) { btnEl.disabled = false; btnEl.textContent = "Delete"; }
         return;
       }
@@ -593,7 +774,7 @@
       const msg =
         `Permanently delete ALL sessions in Supabase for ${ids.length} excluded device${ids.length > 1 ? "s" : ""}?\n\n` +
         `• Currently hidden in this view: ${hiddenInView} session${hiddenInView === 1 ? "" : "s"}\n` +
-        `• This removes matching sessions across ALL dates and cannot be undone.`;
+        `• Removes matching sessions across ALL dates and cannot be undone.`;
 
       if (!window.confirm(msg)) return;
 
@@ -753,10 +934,7 @@
       } else {
         currentUserId = null;
         await stopRealtime();
-        if (activeTicker) {
-          clearInterval(activeTicker);
-          activeTicker = null;
-        }
+        if (activeTicker) { clearInterval(activeTicker); activeTicker = null; }
         dashView.classList.add("hidden");
         loginView.classList.remove("hidden");
       }
@@ -817,11 +995,21 @@
       render();
     };
 
-    // Delegated Table Actions (Name Device, Name IP, Hide Device, Delete Session)
+    // Delegated Table Actions
     document.getElementById("mainTableBody").onclick = (e) => {
+      const clusterBtn = e.target.closest("button[data-name-cluster]");
+      if (clusterBtn) {
+        promptClusterName(clusterBtn.dataset.nameCluster);
+        return;
+      }
+
       const devNameBtn = e.target.closest("button[data-name-dev]");
       if (devNameBtn) {
-        promptDeviceLabel(devNameBtn.dataset.nameDev);
+        promptSingleDeviceName(
+          devNameBtn.dataset.nameDev,
+          devNameBtn.dataset.fpId || "",
+          devNameBtn.dataset.urlTag || ""
+        );
         return;
       }
 
@@ -834,6 +1022,17 @@
       const delBtn = e.target.closest("button[data-delete-session]");
       if (delBtn) {
         deleteSingleSession(delBtn.dataset.deleteSession, delBtn);
+        return;
+      }
+
+      const hideClusterBtn = e.target.closest("button[data-exclude-cluster]");
+      if (hideClusterBtn) {
+        const cluster = currentClusters.find((c) => c.stableKey === hideClusterBtn.dataset.excludeCluster);
+        if (cluster) {
+          cluster.devices.forEach((d) => extraExcluded.add(d));
+          saveExclusions();
+          render();
+        }
         return;
       }
 
@@ -850,10 +1049,7 @@
 
     exclusionBar.onclick = (e) => {
       const purgeBtn = e.target.closest("button[data-purge-excluded]");
-      if (purgeBtn) {
-        purgeExcludedDevices(purgeBtn);
-        return;
-      }
+      if (purgeBtn) { purgeExcludedDevices(purgeBtn); return; }
 
       const restoreBtn = e.target.closest("button[data-restore-dev]");
       if (!restoreBtn) return;
@@ -882,10 +1078,11 @@
         q = q.lte("started_at", new Date(`${endDateEl.value}T23:59:59.999`).toISOString());
       }
 
-      const [sessionsRes, ipLabelsRes, devLabelsRes] = await Promise.all([
+      const [sessionsRes, ipLabelsRes, devLabelsRes, fpLabelsRes] = await Promise.all([
         q,
         supabase.from("ip_labels").select("ip, label"),
         supabase.from("device_labels").select("device_id, label"),
+        supabase.from("fingerprint_labels").select("fingerprint_id, label"),
       ]);
 
       if (sessionsRes.error) {
@@ -900,10 +1097,13 @@
       if (!devLabelsRes.error && devLabelsRes.data) {
         deviceLabels = new Map(devLabelsRes.data.map((r) => [r.device_id, r.label]));
       }
+      if (!fpLabelsRes.error && fpLabelsRes.data) {
+        fpLabels = new Map(fpLabelsRes.data.map((r) => [r.fingerprint_id, r.label]));
+      }
 
       rawRows = sessionsRes.data || [];
       lastSyncText.textContent =
-        `Last synced: ${new Date().toLocaleTimeString()} · ${rawRows.length} rows · ${deviceLabels.size} named devices · ${ipLabels.size} named IPs`;
+        `Last synced: ${new Date().toLocaleTimeString()} · ${rawRows.length} rows · ${deviceLabels.size} named devices · ${fpLabels.size} named FPs · ${ipLabels.size} named IPs`;
       render();
     }
 
@@ -959,19 +1159,21 @@
         exclusionBar.innerHTML = "";
       }
 
-      // 2. Apply Search Filter (includes Device names, IP names, models, location, clicks)
+      // 2. Apply Search Filter
       const rows = term
         ? nonExcluded.filter((r) => {
             const clickText = (r.clicks || []).map((c) => c.label).join(" ");
             const ipName = ipLabels.get(r.ip) || "";
-            const devName = deviceLabels.get(r.device_id) || "";
+            const personName = resolvePersonName(r).name;
             const devModel = getDeviceLabel(r);
-            const hay = `${devName} ${ipName} ${devModel} ${r.city} ${r.region} ${r.country} ${r.ip} ${r.device_id} ${r.page} ${r.referrer} ${clickText}`.toLowerCase();
+            const hay = `${personName} ${ipName} ${r.url_tag || ""} ${r.fingerprint_id || ""} ${devModel} ${r.city} ${r.region} ${r.country} ${r.ip} ${r.device_id} ${r.page} ${r.referrer} ${clickText}`.toLowerCase();
             return hay.includes(term);
           })
         : nonExcluded;
 
-      // 3. Aggregate Metrics
+      // 3. Build Merged People Clusters & Aggregate Metrics
+      currentClusters = buildMergedClusters(rows);
+
       const ipCounts = {};
       const deviceCounts = {};
       const sectionStats = {};
@@ -995,17 +1197,16 @@
 
       const uniqueDevices = Object.keys(deviceCounts).length;
       const uniqueIps = Object.keys(ipCounts).length;
-      const repeatSessions = rows.filter(
-        (r) => (deviceCounts[r.device_id] || 0) > 1 || (ipCounts[r.ip] || 0) > 1 || r.visit_number > 1
-      ).length;
+      const repeatPeople = currentClusters.filter((c) => c.sessions.length > 1).length;
 
       // 4. Render KPIs
       document.getElementById("kpiGrid").innerHTML = `
         <div class="kpi kpi-live"><span>Active Now</span><strong>${activeNowCount}</strong></div>
+        <div class="kpi"><span>Unique People</span><strong>${currentClusters.length}</strong></div>
         <div class="kpi"><span>Total Visits</span><strong>${rows.length}</strong></div>
+        <div class="kpi"><span>Returning People</span><strong>${repeatPeople}</strong></div>
         <div class="kpi"><span>Unique Devices</span><strong>${uniqueDevices}</strong></div>
         <div class="kpi"><span>Unique IPs</span><strong>${uniqueIps}</strong></div>
-        <div class="kpi"><span>Reopen Sessions</span><strong>${repeatSessions}</strong></div>
         <div class="kpi"><span>Avg Time Viewed</span><strong>${fmtSec(rows.length ? totalTimeSum / rows.length : 0)}</strong></div>
         <div class="kpi"><span>Total Clicks</span><strong>${totalClicks}</strong></div>
       `;
@@ -1024,11 +1225,121 @@
         `).join("") || `<tr><td colspan="4" style="color:var(--muted)">No section data for current filters.</td></tr>`;
 
       // 6. Render Main Table
-      if (groupMode === "sessions") {
+      if (groupMode === "merged") {
+        renderMergedPeopleTable(currentClusters, rows.length);
+      } else if (groupMode === "sessions") {
         renderSessionsTable(rows, ipCounts, deviceCounts);
       } else {
         renderGroupedTable(rows, groupMode);
       }
+    }
+
+    function renderMergedPeopleTable(clusters, totalSessions) {
+      const openKeys = new Set(
+        [...document.querySelectorAll("details.visit-list[open]")].map((d) => d.dataset.groupKey)
+      );
+
+      document.getElementById("mainTableTitle").textContent = "Merged People (Device ID + Hardware Fingerprint + Name)";
+      document.getElementById("mainTableMeta").textContent = `${clusters.length} unique people across ${totalSessions} sessions`;
+      document.getElementById("mainTableHead").innerHTML = `
+        <tr>
+          <th>Person, Devices &amp; Seen IPs</th>
+          <th>Visits</th>
+          <th>Time Span</th>
+          <th>Total Time</th>
+          <th>Combined Sections</th>
+          <th>Combined Clicks</th>
+        </tr>
+      `;
+
+      document.getElementById("mainTableBody").innerHTML = clusters.map((c) => {
+        const count = c.sessions.length;
+        const locs = [...c.locations].join(" · ") || "Unknown Location";
+        const models = [...c.models].join(", ");
+        const flashClass = c.hasFlash ? ' class="updated-row"' : "";
+        const isOpen = openKeys.has(c.stableKey) ? " open" : "";
+
+        const nameBtn = c.displayName
+          ? `<button class="dev-tag" data-name-cluster="${esc(c.stableKey)}" title="Rename or clear this person's label">👤 ${esc(c.displayName)} ✎</button>`
+          : `<button class="mini mini-dev" data-name-cluster="${esc(c.stableKey)}" title="Assign a permanent name to this person">Name Person</button>`;
+
+        const urlTagHtml = [...c.urlTags]
+          .map((t) => `<span class="url-tag" title="Arrived via share link tag">🔗 ?${esc(t)}</span>`)
+          .join("");
+
+        const ipListHtml = [...c.ips]
+          .map((ip) => `${esc(ip)} ${renderIpTagHtml(ip)}`)
+          .join(" · ") || "Unknown";
+
+        const fpListHtml = [...c.fps].length
+          ? ` · FP: ${[...c.fps].map((f) => esc(f)).join(", ")}`
+          : "";
+
+        const secPills = Object.entries(c.sectionTotals)
+          .sort((a, b) => b[1] - a[1])
+          .map(([k, v]) => `<span class="pill">${esc(k)}: ${fmtSec(v)}</span>`)
+          .join("");
+
+        const clickPills = Object.entries(c.clickCounts)
+          .sort((a, b) => b[1] - a[1])
+          .map(([label, n]) => `<span class="pill">${esc(label)}${n > 1 ? ` ×${n}` : ""}</span>`)
+          .join("") || `<span style="color:var(--muted)">—</span>`;
+
+        const subVisitsHtml = c.sessions.map((s) => {
+          const ipTag = ipLabels.get(s.ip) ? ` [🌐 ${esc(ipLabels.get(s.ip))}]` : "";
+          const tagNote = s.url_tag ? ` [🔗 ${esc(s.url_tag)}]` : "";
+          return `
+            <div class="sub-visit">
+              <span>
+                <strong>${esc(new Date(s.started_at).toLocaleString())}</strong>
+                ${isSessionActive(s) ? '· <strong style="color:var(--badge-new)">Active</strong>' : ""}
+                · ${fmtSec(s.total_seconds)} · ${esc(getDeviceLabel(s))} · ${esc(s.city)} (${esc(s.ip)}${ipTag})${tagNote}
+                · Dev: ${esc((s.device_id || "").slice(0, 8))} · ${(s.clicks || []).length} clicks
+              </span>
+              <span class="sub-visit-actions">
+                <button class="mini mini-dev" data-name-dev="${esc(s.device_id || "")}" data-fp-id="${esc(s.fingerprint_id || "")}" data-url-tag="${esc(s.url_tag || "")}" title="Rename or split this specific device">Rename</button>
+                <button class="btn-del" data-delete-session="${esc(s.session_id)}" title="Delete this visit">Delete</button>
+              </span>
+            </div>
+          `;
+        }).join("");
+
+        const badges = [];
+        if (c.hasActive) badges.push(`<span class="badge active-now">● Active Now</span>`);
+        badges.push(`<span class="badge ${count > 1 ? "repeat" : "new"}">${count > 1 ? `${count} visits` : "1 visit"}</span>`);
+        if (c.devices.size > 1) {
+          badges.push(`<span class="badge merged" title="Merged across ${c.devices.size} separate browser/incognito IDs via Hardware FP or Name">Merged ${c.devices.size} IDs</span>`);
+        }
+
+        return `
+          <tr${flashClass}>
+            <td>
+              <div class="tag-row">
+                ${nameBtn}
+                ${urlTagHtml}
+                <button class="mini" data-exclude-cluster="${esc(c.stableKey)}" title="Exclude all Device IDs for this person">Hide</button>
+              </div>
+              <strong>📱 ${esc(models)}</strong>
+              <br><small style="color:var(--muted)">${esc(locs)}${fpListHtml}<br>IPs (${c.ips.size}): ${ipListHtml}</small>
+              <details class="visit-list" data-group-key="${esc(c.stableKey)}"${isOpen}>
+                <summary>View ${count} individual visit${count > 1 ? "s" : ""}</summary>
+                ${subVisitsHtml}
+              </details>
+            </td>
+            <td>${badges.join("")}</td>
+            <td style="white-space:nowrap;">
+              <small style="color:var(--muted)">Latest:</small> ${esc(new Date(c.latestAt).toLocaleString())}
+              ${count > 1 ? `<br><small style="color:var(--muted)">First:</small> ${esc(new Date(c.earliestAt).toLocaleString())}` : ""}
+            </td>
+            <td>
+              <strong>${fmtSec(c.totalSeconds)}</strong>
+              ${count > 1 ? `<br><small style="color:var(--muted)">Avg ${fmtSec(c.totalSeconds / count)}/visit</small>` : ""}
+            </td>
+            <td>${secPills || "—"}</td>
+            <td>${clickPills}</td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="6" style="color:var(--muted)">No matching visitors.</td></tr>`;
     }
 
     function renderSessionsTable(rows, ipCounts, deviceCounts) {
@@ -1069,20 +1380,24 @@
           .join("") || `<span style="color:var(--muted)">—</span>`;
 
         const hideBtn = r.device_id
-          ? `<button class="mini" data-exclude-dev="${esc(r.device_id)}" title="Exclude this Device ID from stats">Hide</button>`
+          ? `<button class="mini" data-exclude-dev="${esc(r.device_id)}" title="Exclude this Device ID">Hide</button>`
           : "";
+
+        const urlTagHtml = r.url_tag ? `<span class="url-tag">🔗 ?${esc(r.url_tag)}</span>` : "";
+        const fpMeta = isValidFp(r.fingerprint_id) ? ` · FP: ${esc(r.fingerprint_id)}` : "";
 
         return `
           <tr${flashClass}>
             <td style="white-space:nowrap;">${esc(dt)}<br><small style="color:var(--muted)">${esc(r.screen)} · ${esc(r.page || "/")}</small></td>
             <td>
               <div class="tag-row">
-                ${renderDeviceTagHtml(r.device_id)}
+                ${renderSessionPersonTagHtml(r)}
+                ${urlTagHtml}
                 ${renderIpTagHtml(r.ip)}
               </div>
               <strong>${esc(r.city)}, ${esc(r.region)}</strong> (${esc(r.country)})<br>
               <span class="device-line">📱 ${esc(devModel)}</span><br>
-              <small style="color:var(--muted)">IP: ${esc(r.ip)} · Dev: ${esc((r.device_id || "").slice(0, 8))}</small>${hideBtn}
+              <small style="color:var(--muted)">IP: ${esc(r.ip)} · Dev: ${esc((r.device_id || "").slice(0, 8))}${fpMeta}</small>${hideBtn}
             </td>
             <td>${badges.join("")}</td>
             <td><strong>${fmtSec(r.total_seconds)}</strong></td>
@@ -1116,6 +1431,8 @@
             locations: new Set(),
             ips: new Set(),
             devices: new Set(),
+            fps: new Set(),
+            urlTags: new Set(),
             models: new Set(),
             latestAt: r.started_at,
             earliestAt: r.started_at,
@@ -1133,6 +1450,8 @@
         if (r.city && r.city !== "Unknown") g.locations.add(`${r.city}, ${r.region} (${r.country})`);
         if (r.ip && r.ip !== "Unknown") g.ips.add(r.ip);
         if (r.device_id) g.devices.add(r.device_id);
+        if (isValidFp(r.fingerprint_id)) g.fps.add(r.fingerprint_id);
+        if (r.url_tag) g.urlTags.add(r.url_tag);
         g.models.add(getDeviceLabel(r));
 
         for (const [sec, secs] of Object.entries(r.section_seconds || {})) {
@@ -1184,13 +1503,15 @@
 
         const subVisitsHtml = g.sessions.map((s) => {
           const ipTag = ipLabels.get(s.ip) ? ` [🌐 ${esc(ipLabels.get(s.ip))}]` : "";
-          const devTag = !byDevice && deviceLabels.get(s.device_id) ? ` [👤 ${esc(deviceLabels.get(s.device_id))}]` : "";
+          const pName = resolvePersonName(s).name;
+          const devTag = !byDevice && pName ? ` [👤 ${esc(pName)}]` : "";
+          const uTag = s.url_tag ? ` [🔗 ${esc(s.url_tag)}]` : "";
           return `
             <div class="sub-visit">
               <span>
                 <strong>${esc(new Date(s.started_at).toLocaleString())}</strong>
                 ${isSessionActive(s) ? '· <strong style="color:var(--badge-new)">Active</strong>' : ""}
-                · ${fmtSec(s.total_seconds)} · ${esc(getDeviceLabel(s))}${devTag} · ${esc(s.city)} (${esc(s.ip)}${ipTag}) · ${(s.clicks || []).length} clicks
+                · ${fmtSec(s.total_seconds)} · ${esc(getDeviceLabel(s))}${devTag}${uTag} · ${esc(s.city)} (${esc(s.ip)}${ipTag}) · ${(s.clicks || []).length} clicks
               </span>
               <button class="btn-del" data-delete-session="${esc(s.session_id)}" title="Delete this visit">Delete</button>
             </div>
@@ -1201,20 +1522,20 @@
           .map((ip) => `${esc(ip)} ${renderIpTagHtml(ip)}`)
           .join(" · ") || "Unknown";
 
-        const devListHtml = [...g.devices]
-          .map((d) => {
-            const tag = renderDeviceTagHtml(d);
-            return `${tag} <small>${esc(d.slice(0, 8))}</small><button class="mini" data-exclude-dev="${esc(d)}" title="Exclude device">Hide</button>`;
-          })
-          .join(" · ") || "Unknown";
+        const urlTagHtml = [...g.urlTags].map((t) => `<span class="url-tag">🔗 ?${esc(t)}</span>`).join("");
 
         const primaryId = byDevice
-          ? `<div class="tag-row">${renderDeviceTagHtml(g.key)} <button class="mini" data-exclude-dev="${esc(g.key)}" title="Exclude this Device ID">Hide</button></div>
+          ? `<div class="tag-row">${renderSessionPersonTagHtml(g.sessions[0])} ${urlTagHtml} <button class="mini" data-exclude-dev="${esc(g.key)}" title="Exclude this Device ID">Hide</button></div>
              <strong>📱 ${esc(models)}</strong>
-             <br><small style="color:var(--muted)">Dev: ${esc(g.key.slice(0, 12))} · ${esc(locs)}<br>IPs (${g.ips.size}): ${ipListHtml}</small>`
-          : `<div class="tag-row">${renderIpTagHtml(g.key)} <strong>${esc(g.key)}</strong></div>
+             <br><small style="color:var(--muted)">Dev: ${esc(g.key.slice(0, 12))}${[...g.fps].length ? ` · FP: ${esc([...g.fps][0])}` : ""} · ${esc(locs)}<br>IPs (${g.ips.size}): ${ipListHtml}</small>`
+          : `<div class="tag-row">${renderIpTagHtml(g.key)} <strong>${esc(g.key)}</strong> ${urlTagHtml}</div>
              <span class="device-line">📱 ${esc(models)}</span>
-             <br><small style="color:var(--muted)">${esc(locs)}<br>Devices (${g.devices.size}): ${devListHtml}</small>`;
+             <br><small style="color:var(--muted)">${esc(locs)}<br>Devices (${g.devices.size}): ${
+               [...g.devices].map((d) => {
+                 const sample = g.sessions.find((s) => s.device_id === d) || { device_id: d };
+                 return `${renderSessionPersonTagHtml(sample)} <small>${esc(d.slice(0, 8))}</small><button class="mini" data-exclude-dev="${esc(d)}" title="Exclude device">Hide</button>`;
+               }).join(" · ") || "Unknown"
+             }</small>`;
 
         return `
           <tr${flashClass}>
