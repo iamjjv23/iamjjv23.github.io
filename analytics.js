@@ -32,6 +32,7 @@
     p_total_seconds: 0,
     p_section_seconds: {},
     p_clicks: [],
+    p_device_model: "Unknown",
   };
 
   let dirty = true;
@@ -53,7 +54,65 @@
     }
   }
 
-  // 3. Section-Wise Visibility & Active Time Tracker
+  // 3. Detect Device Model & Browser
+  async function detectDeviceModel() {
+    const ua = navigator.userAgent || "";
+    const browser =
+      /WhatsApp/i.test(ua) ? "WhatsApp" :
+      /Instagram/i.test(ua) ? "Instagram" :
+      /FBAN|FBAV/i.test(ua) ? "Facebook" :
+      /Edg\//i.test(ua) ? "Edge" :
+      /SamsungBrowser/i.test(ua) ? "Samsung Browser" :
+      /OPR|Opera/i.test(ua) ? "Opera" :
+      /Firefox|FxiOS/i.test(ua) ? "Firefox" :
+      /CriOS|Chrome/i.test(ua) ? "Chrome" :
+      /Safari/i.test(ua) ? "Safari" : "Browser";
+
+    // High-entropy Client Hints (Android Chrome/Edge/Samsung/Opera)
+    if (navigator.userAgentData?.getHighEntropyValues) {
+      try {
+        const hints = await navigator.userAgentData.getHighEntropyValues([
+          "model",
+          "platform",
+          "platformVersion",
+        ]);
+        const platform = hints.platform || (navigator.userAgentData.mobile ? "Mobile" : "Desktop");
+        const majorVer = hints.platformVersion ? hints.platformVersion.split(".")[0] : "";
+        if (hints.model) {
+          state.p_device_model = `${hints.model} (${platform}${majorVer && majorVer !== "0" ? ` ${majorVer}` : ""} · ${browser})`;
+          dirty = true;
+          return;
+        }
+        if (platform && platform !== "Unknown") {
+          state.p_device_model = `${platform} · ${browser}`;
+          dirty = true;
+          return;
+        }
+      } catch {
+        // Fall through to UA parsing
+      }
+    }
+
+    // Fallback UA parsing (iPhone/iPad, Firefox, Android in-app WebViews)
+    if (/iPhone/i.test(ua)) {
+      state.p_device_model = `iPhone (${browser})`;
+    } else if (/iPad/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) {
+      state.p_device_model = `iPad (${browser})`;
+    } else if (/Android/i.test(ua)) {
+      const m = ua.match(/Android\s[\d.]+;\s([^;)]+?)(?:\sBuild\/|[;)])/i);
+      const model = m && m[1] && m[1].trim() !== "K" ? m[1].trim() : "Android Phone";
+      state.p_device_model = `${model} (${browser})`;
+    } else if (/Macintosh|Mac OS X/i.test(ua)) {
+      state.p_device_model = `Mac (${browser})`;
+    } else if (/Windows/i.test(ua)) {
+      state.p_device_model = `Windows PC (${browser})`;
+    } else if (/Linux/i.test(ua)) {
+      state.p_device_model = `Linux (${browser})`;
+    }
+    dirty = true;
+  }
+
+  // 4. Section-Wise Visibility & Active Time Tracker
   const visibilityMap = new Map();
   let activeSection = "hero-parallax";
 
@@ -78,7 +137,6 @@
   document.querySelectorAll("[data-section]").forEach((el) => observer.observe(el));
 
   function getEffectiveSection() {
-    // Log time spent reading the About Me CSS :target popup separately
     if (location.hash === "#popup1") return "about-me-popup";
     return activeSection;
   }
@@ -92,7 +150,7 @@
     }
   }, 1000);
 
-  // 4. Click Tracking (links, buttons, [data-track], and Swiper pagination dots)
+  // 5. Click Tracking (links, buttons, [data-track], and Swiper pagination dots)
   document.addEventListener("click", (e) => {
     const el = e.target.closest("[data-track], a, button, .swiper-pagination-bullet");
     if (!el || state.p_clicks.length >= 50) return;
@@ -118,7 +176,7 @@
     syncToSupabase();
   });
 
-  // 5. Sync Engine (apikey-only header works with both sb_publishable_ and legacy anon keys)
+  // 6. Sync Engine (apikey-only header works with both sb_publishable_ and legacy anon keys)
   function syncToSupabase() {
     if (!dirty) return;
     dirty = false;
@@ -135,7 +193,7 @@
     });
   }
 
-  fetchGeo().finally(() => syncToSupabase());
+  Promise.allSettled([fetchGeo(), detectDeviceModel()]).finally(() => syncToSupabase());
   setInterval(syncToSupabase, SYNC_INTERVAL_MS);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") syncToSupabase();

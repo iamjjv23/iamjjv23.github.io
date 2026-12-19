@@ -10,6 +10,8 @@
       --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8;
       --badge-repeat-bg: rgba(245, 158, 11, 0.18); --badge-repeat: #fbbf24;
       --badge-new-bg: rgba(16, 185, 129, 0.18); --badge-new: #34d399;
+      --ip-tag-bg: rgba(56, 189, 248, 0.16); --ip-tag: #7dd3fc;
+      --dev-tag-bg: rgba(167, 139, 250, 0.18); --dev-tag: #c4b5fd;
       --danger-bg: rgba(248, 113, 113, 0.15); --danger: #f87171;
       --flash-bg: rgba(56, 189, 248, 0.16);
     }
@@ -18,6 +20,8 @@
       --text: #0f172a; --muted: #64748b; --accent: #0284c7;
       --badge-repeat-bg: #fef3c7; --badge-repeat: #b45309;
       --badge-new-bg: #d1fae5; --badge-new: #047857;
+      --ip-tag-bg: #e0f2fe; --ip-tag: #0369a1;
+      --dev-tag-bg: #ede9fe; --dev-tag: #6d28d9;
       --danger-bg: #fee2e2; --danger: #b91c1c;
       --flash-bg: rgba(2, 132, 199, 0.12);
     }
@@ -62,10 +66,31 @@
       display: inline-flex; align-items: center; gap: 7px;
     }
     button.mini {
-      padding: 2px 7px; font-size: 11px; border-radius: 5px; margin-left: 6px;
+      padding: 2px 7px; font-size: 11px; border-radius: 5px; margin-left: 5px;
       background: transparent; color: var(--muted); border: 1px solid var(--border);
     }
     button.mini:hover { color: var(--danger); border-color: var(--danger); }
+    button.mini-name:hover { color: var(--accent); border-color: var(--accent); }
+    button.mini-dev:hover { color: var(--dev-tag); border-color: var(--dev-tag); }
+
+    /* Named IP & Device Badges */
+    .tag-row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 4px; }
+    button.ip-tag, button.dev-tag {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; font-size: 11px; border-radius: 999px;
+      font-weight: 600; white-space: nowrap;
+    }
+    button.ip-tag {
+      background: var(--ip-tag-bg); color: var(--ip-tag);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    button.ip-tag:hover { border-color: var(--accent); }
+    button.dev-tag {
+      background: var(--dev-tag-bg); color: var(--dev-tag);
+      border: 1px solid rgba(167, 139, 250, 0.4);
+    }
+    button.dev-tag:hover { border-color: var(--dev-tag); }
+
     button.btn-del {
       padding: 4px 9px; font-size: 11px; border-radius: 6px;
       background: transparent; color: var(--muted); border: 1px solid var(--border);
@@ -108,7 +133,6 @@
       display: flex; justify-content: space-between; align-items: center;
       flex-wrap: wrap; gap: 12px; margin-bottom: 16px;
     }
-    .title-row { display: flex; align-items: center; gap: 10px; }
     .header-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
     .header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
@@ -119,7 +143,7 @@
     }
     .toolbar-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .toolbar label { font-size: 12px; color: var(--muted); }
-    .search-input { min-width: 220px; }
+    .search-input { min-width: 240px; }
 
     .segmented {
       display: inline-flex; background: var(--surface); border: 1px solid var(--border);
@@ -185,6 +209,9 @@
       background: var(--badge-new-bg); color: var(--badge-new);
       border: 1px solid rgba(52, 211, 153, 0.45);
     }
+    .device-line {
+      display: inline-block; margin-top: 3px; font-size: 12px; color: var(--text);
+    }
     .pill {
       display: inline-block; background: var(--surface); border: 1px solid var(--border);
       padding: 2px 7px; border-radius: 6px; margin: 2px 4px 2px 0; font-size: 12px;
@@ -218,9 +245,7 @@
   <div id="dashView" class="hidden">
     <header>
       <div>
-        <div class="title-row">
-          <h2 style="margin:0;">Page Analytics</h2>
-        </div>
+        <h2 style="margin:0;">Page Analytics</h2>
         <div class="header-meta" id="lastSyncText">Not loaded yet</div>
       </div>
       <div class="header-actions">
@@ -239,7 +264,6 @@
 
     <!-- Controls Toolbar -->
     <div class="toolbar">
-      <!-- Date Range Filters -->
       <div class="toolbar-group">
         <div class="segmented" id="datePresets">
           <button data-range="all" class="active">All</button>
@@ -251,17 +275,15 @@
         <label>To <input type="date" id="endDate" /></label>
       </div>
 
-      <!-- Search -->
       <div class="toolbar-group">
         <input
           type="search"
           id="searchInput"
           class="search-input"
-          placeholder="Search city, IP, device, page, click..."
+          placeholder="Search visitor name, IP name, model, city..."
         />
       </div>
 
-      <!-- View / Group Mode Toggle -->
       <div class="toolbar-group">
         <div class="segmented" id="groupToggle">
           <button data-mode="sessions" class="active">All Sessions</button>
@@ -309,7 +331,7 @@
     const SUPABASE_URL = "https://zvhjebxyxtverelhvpvr.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_Gl0xesCkYDokYxuErzk12g_1Xhh8ZwP";
     const MAX_ROWS = 1000;
-    const ACTIVE_WINDOW_MS = 30000; // Consider a session "Active Now" if synced within 30s
+    const ACTIVE_WINDOW_MS = 30000;
     // ──────────────────────────────────────────────────────────
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -321,8 +343,10 @@
     const LS_THEME = "analytics_theme";
 
     let rawRows = [];
+    let ipLabels = new Map();     // ip -> custom label
+    let deviceLabels = new Map(); // device_id -> custom label
     let currentUserId = null;
-    let groupMode = "sessions"; // 'sessions' | 'device' | 'ip'
+    let groupMode = "sessions";
     let excludeSelf = localStorage.getItem(LS_EXCLUDE_SELF) === "true";
     let extraExcluded = new Set(JSON.parse(localStorage.getItem(LS_EXTRA_EXCLUDED) || "[]"));
 
@@ -378,6 +402,47 @@
       return `${y}-${m}-${day}`;
     };
 
+    function getDeviceLabel(row) {
+      if (row.device_model && row.device_model !== "Unknown") return row.device_model;
+      const ua = row.user_agent || "";
+      if (!ua) return "Unknown Device";
+      const browser =
+        /Edg\//i.test(ua) ? "Edge" :
+        /SamsungBrowser/i.test(ua) ? "Samsung" :
+        /Firefox|FxiOS/i.test(ua) ? "Firefox" :
+        /CriOS|Chrome/i.test(ua) ? "Chrome" :
+        /Safari/i.test(ua) ? "Safari" : "Browser";
+      if (/iPhone/i.test(ua)) return `iPhone (${browser})`;
+      if (/iPad/i.test(ua)) return `iPad (${browser})`;
+      if (/Android/i.test(ua)) {
+        const m = ua.match(/Android\s[\d.]+;\s([^;)]+?)(?:\sBuild\/|[;)])/i);
+        const model = m && m[1] && m[1].trim() !== "K" ? m[1].trim() : "Android";
+        return `${model} (${browser})`;
+      }
+      if (/Macintosh|Mac OS X/i.test(ua)) return `Mac (${browser})`;
+      if (/Windows/i.test(ua)) return `Windows PC (${browser})`;
+      if (/Linux/i.test(ua)) return `Linux (${browser})`;
+      return browser;
+    }
+
+    function renderIpTagHtml(ip) {
+      if (!ip || ip === "Unknown") return "";
+      const existing = ipLabels.get(ip);
+      if (existing) {
+        return `<button class="ip-tag" data-name-ip="${esc(ip)}" title="Click to rename or clear IP label">🌐 ${esc(existing)} ✎</button>`;
+      }
+      return `<button class="mini mini-name" data-name-ip="${esc(ip)}" title="Assign a network/IP name">Name IP</button>`;
+    }
+
+    function renderDeviceTagHtml(deviceId) {
+      if (!deviceId || deviceId === "Unknown") return "";
+      const existing = deviceLabels.get(deviceId);
+      if (existing) {
+        return `<button class="dev-tag" data-name-dev="${esc(deviceId)}" title="Click to rename or clear Device label (persists across IP changes)">👤 ${esc(existing)} ✎</button>`;
+      }
+      return `<button class="mini mini-dev" data-name-dev="${esc(deviceId)}" title="Assign a visitor/device name (persists when mobile IP changes)">Name Device</button>`;
+    }
+
     function isWithinDateFilter(isoStr) {
       if (!isoStr) return true;
       const t = new Date(isoStr).getTime();
@@ -414,11 +479,77 @@
       localStorage.setItem(LS_EXTRA_EXCLUDED, JSON.stringify([...extraExcluded]));
     }
 
-    // ── DELETE ACTIONS (Protected by Admin RLS Policy) ────────
+    // ── IP & DEVICE NAMING (Saved in Supabase) ────────────────
+    async function promptIpLabel(ip) {
+      if (!ip || ip === "Unknown") return;
+      const current = ipLabels.get(ip) || "";
+      const input = window.prompt(
+        `Enter a network/location name for IP ${ip}\n(Leave blank and click OK to remove):`,
+        current
+      );
+      if (input === null) return;
+
+      const trimmed = input.trim();
+      dashError.textContent = "";
+
+      if (!trimmed) {
+        const { error } = await supabase.from("ip_labels").delete().eq("ip", ip);
+        if (error) {
+          dashError.textContent = `Could not remove IP name: ${error.message}`;
+          return;
+        }
+        ipLabels.delete(ip);
+      } else {
+        const { error } = await supabase
+          .from("ip_labels")
+          .upsert({ ip, label: trimmed, updated_at: new Date().toISOString() });
+        if (error) {
+          dashError.textContent = `Could not save IP name: ${error.message}`;
+          return;
+        }
+        ipLabels.set(ip, trimmed);
+      }
+      render();
+    }
+
+    async function promptDeviceLabel(deviceId) {
+      if (!deviceId || deviceId === "Unknown") return;
+      const current = deviceLabels.get(deviceId) || "";
+      const input = window.prompt(
+        `Enter a visitor/device name for Device ${deviceId.slice(0, 12)}\n(Stays attached even when their mobile IP changes. Leave blank to remove):`,
+        current
+      );
+      if (input === null) return;
+
+      const trimmed = input.trim();
+      dashError.textContent = "";
+
+      if (!trimmed) {
+        const { error } = await supabase.from("device_labels").delete().eq("device_id", deviceId);
+        if (error) {
+          dashError.textContent = `Could not remove Device name: ${error.message}`;
+          return;
+        }
+        deviceLabels.delete(deviceId);
+      } else {
+        const { error } = await supabase
+          .from("device_labels")
+          .upsert({ device_id: deviceId, label: trimmed, updated_at: new Date().toISOString() });
+        if (error) {
+          dashError.textContent = `Could not save Device name: ${error.message}`;
+          return;
+        }
+        deviceLabels.set(deviceId, trimmed);
+      }
+      render();
+    }
+
+    // ── DELETE ACTIONS ────────────────────────────────────────
     async function deleteSingleSession(sessionId, btnEl) {
       const row = rawRows.find((r) => r.session_id === sessionId);
+      const devName = row?.device_id && deviceLabels.get(row.device_id) ? `${deviceLabels.get(row.device_id)} · ` : "";
       const summary = row
-        ? `${row.city || "Unknown"} (${row.ip || "Unknown"}) on ${new Date(row.started_at).toLocaleString()}`
+        ? `${devName}${row.city || "Unknown"} (${row.ip || "Unknown"}) on ${new Date(row.started_at).toLocaleString()}`
         : sessionId;
 
       if (!window.confirm(`Permanently delete this session?\n\n${summary}`)) return;
@@ -437,20 +568,14 @@
 
       if (error) {
         dashError.textContent = `Delete failed: ${error.message}`;
-        if (btnEl) {
-          btnEl.disabled = false;
-          btnEl.textContent = "Delete";
-        }
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = "Delete"; }
         return;
       }
 
       if (!data || data.length === 0) {
         dashError.textContent =
           "Delete returned 0 rows. Check that your signed-in email matches the 'Admin delete only' RLS policy.";
-        if (btnEl) {
-          btnEl.disabled = false;
-          btnEl.textContent = "Delete";
-        }
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = "Delete"; }
         return;
       }
 
@@ -473,10 +598,7 @@
       if (!window.confirm(msg)) return;
 
       dashError.textContent = "";
-      if (btnEl) {
-        btnEl.disabled = true;
-        btnEl.textContent = "Purging...";
-      }
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Purging..."; }
 
       const { data, error } = await supabase
         .from("analytics_sessions")
@@ -486,10 +608,7 @@
 
       if (error) {
         dashError.textContent = `Purge failed: ${error.message}`;
-        if (btnEl) {
-          btnEl.disabled = false;
-          btnEl.textContent = "Purge Excluded Devices";
-        }
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = "Purge Excluded Devices"; }
         return;
       }
 
@@ -698,8 +817,20 @@
       render();
     };
 
-    // Delegated Table Actions (Hide Device & Delete Session)
+    // Delegated Table Actions (Name Device, Name IP, Hide Device, Delete Session)
     document.getElementById("mainTableBody").onclick = (e) => {
+      const devNameBtn = e.target.closest("button[data-name-dev]");
+      if (devNameBtn) {
+        promptDeviceLabel(devNameBtn.dataset.nameDev);
+        return;
+      }
+
+      const ipNameBtn = e.target.closest("button[data-name-ip]");
+      if (ipNameBtn) {
+        promptIpLabel(ipNameBtn.dataset.nameIp);
+        return;
+      }
+
       const delBtn = e.target.closest("button[data-delete-session]");
       if (delBtn) {
         deleteSingleSession(delBtn.dataset.deleteSession, delBtn);
@@ -717,7 +848,6 @@
       }
     };
 
-    // Delegated Exclusion Bar Actions (Restore Device & Purge All Excluded)
     exclusionBar.onclick = (e) => {
       const purgeBtn = e.target.closest("button[data-purge-excluded]");
       if (purgeBtn) {
@@ -752,16 +882,28 @@
         q = q.lte("started_at", new Date(`${endDateEl.value}T23:59:59.999`).toISOString());
       }
 
-      const { data, error } = await q;
-      if (error) {
-        dashError.textContent = `Query failed: ${error.message}`;
+      const [sessionsRes, ipLabelsRes, devLabelsRes] = await Promise.all([
+        q,
+        supabase.from("ip_labels").select("ip, label"),
+        supabase.from("device_labels").select("device_id, label"),
+      ]);
+
+      if (sessionsRes.error) {
+        dashError.textContent = `Query failed: ${sessionsRes.error.message}`;
         lastSyncText.textContent = "Sync failed";
         return;
       }
 
-      rawRows = data || [];
+      if (!ipLabelsRes.error && ipLabelsRes.data) {
+        ipLabels = new Map(ipLabelsRes.data.map((r) => [r.ip, r.label]));
+      }
+      if (!devLabelsRes.error && devLabelsRes.data) {
+        deviceLabels = new Map(devLabelsRes.data.map((r) => [r.device_id, r.label]));
+      }
+
+      rawRows = sessionsRes.data || [];
       lastSyncText.textContent =
-        `Last synced: ${new Date().toLocaleTimeString()} · ${rawRows.length} rows loaded`;
+        `Last synced: ${new Date().toLocaleTimeString()} · ${rawRows.length} rows · ${deviceLabels.size} named devices · ${ipLabels.size} named IPs`;
       render();
     }
 
@@ -792,11 +934,15 @@
 
       const chips = [];
       if (excludeSelf && myId) {
-        chips.push(`<span class="chip">My Device (${esc(myId.slice(0, 8))}) <button data-restore-dev="__SELF__" title="Include again">×</button></span>`);
+        const selfName = deviceLabels.get(myId);
+        const selfCaption = selfName ? `My Device · ${selfName}` : `My Device (${myId.slice(0, 8)})`;
+        chips.push(`<span class="chip">${esc(selfCaption)} <button data-restore-dev="__SELF__" title="Include again">×</button></span>`);
       }
       for (const id of extraExcluded) {
         if (excludeSelf && id === myId) continue;
-        chips.push(`<span class="chip">Dev ${esc(id.slice(0, 8))} <button data-restore-dev="${esc(id)}" title="Include again">×</button></span>`);
+        const devName = deviceLabels.get(id);
+        const caption = devName ? `${devName} (${id.slice(0, 6)})` : `Dev ${id.slice(0, 8)}`;
+        chips.push(`<span class="chip">${esc(caption)} <button data-restore-dev="${esc(id)}" title="Include again">×</button></span>`);
       }
 
       if (chips.length) {
@@ -813,11 +959,14 @@
         exclusionBar.innerHTML = "";
       }
 
-      // 2. Apply Search Filter
+      // 2. Apply Search Filter (includes Device names, IP names, models, location, clicks)
       const rows = term
         ? nonExcluded.filter((r) => {
             const clickText = (r.clicks || []).map((c) => c.label).join(" ");
-            const hay = `${r.city} ${r.region} ${r.country} ${r.ip} ${r.device_id} ${r.page} ${r.referrer} ${clickText}`.toLowerCase();
+            const ipName = ipLabels.get(r.ip) || "";
+            const devName = deviceLabels.get(r.device_id) || "";
+            const devModel = getDeviceLabel(r);
+            const hay = `${devName} ${ipName} ${devModel} ${r.city} ${r.region} ${r.country} ${r.ip} ${r.device_id} ${r.page} ${r.referrer} ${clickText}`.toLowerCase();
             return hay.includes(term);
           })
         : nonExcluded;
@@ -888,7 +1037,7 @@
       document.getElementById("mainTableHead").innerHTML = `
         <tr>
           <th>Time</th>
-          <th>Location &amp; IP</th>
+          <th>Visitor, Location &amp; Device</th>
           <th>Status (Reopen Check)</th>
           <th>Total Time</th>
           <th>Section Breakdown</th>
@@ -903,6 +1052,7 @@
         const isRepeatDev = (deviceCounts[r.device_id] || 0) > 1 || r.visit_number > 1;
         const active = isSessionActive(r);
         const flashClass = recentlyUpdated.has(r.session_id) ? ' class="updated-row"' : "";
+        const devModel = getDeviceLabel(r);
 
         const badges = [];
         if (active) badges.push(`<span class="badge active-now">● Active Now</span>`);
@@ -926,7 +1076,12 @@
           <tr${flashClass}>
             <td style="white-space:nowrap;">${esc(dt)}<br><small style="color:var(--muted)">${esc(r.screen)} · ${esc(r.page || "/")}</small></td>
             <td>
+              <div class="tag-row">
+                ${renderDeviceTagHtml(r.device_id)}
+                ${renderIpTagHtml(r.ip)}
+              </div>
               <strong>${esc(r.city)}, ${esc(r.region)}</strong> (${esc(r.country)})<br>
+              <span class="device-line">📱 ${esc(devModel)}</span><br>
               <small style="color:var(--muted)">IP: ${esc(r.ip)} · Dev: ${esc((r.device_id || "").slice(0, 8))}</small>${hideBtn}
             </td>
             <td>${badges.join("")}</td>
@@ -961,6 +1116,7 @@
             locations: new Set(),
             ips: new Set(),
             devices: new Set(),
+            models: new Set(),
             latestAt: r.started_at,
             earliestAt: r.started_at,
             hasActive: false,
@@ -977,6 +1133,7 @@
         if (r.city && r.city !== "Unknown") g.locations.add(`${r.city}, ${r.region} (${r.country})`);
         if (r.ip && r.ip !== "Unknown") g.ips.add(r.ip);
         if (r.device_id) g.devices.add(r.device_id);
+        g.models.add(getDeviceLabel(r));
 
         for (const [sec, secs] of Object.entries(r.section_seconds || {})) {
           g.sectionTotals[sec] = (g.sectionTotals[sec] || 0) + secs;
@@ -997,7 +1154,7 @@
 
       document.getElementById("mainTableHead").innerHTML = `
         <tr>
-          <th>${byDevice ? "Device ID &amp; Seen IPs" : "IP Address &amp; Devices"}</th>
+          <th>${byDevice ? "Visitor Name, Device Model &amp; Seen IPs" : "IP Name, Address &amp; Devices"}</th>
           <th>Visits</th>
           <th>Time Span</th>
           <th>Total Time</th>
@@ -1009,6 +1166,7 @@
       document.getElementById("mainTableBody").innerHTML = sorted.map((g) => {
         const count = g.sessions.length;
         const locs = [...g.locations].join(" · ") || "Unknown Location";
+        const models = [...g.models].join(", ");
         const badgeClass = count > 1 ? "repeat" : "new";
         const badgeText = count > 1 ? `${count} visits (Reopen)` : "1 visit";
         const flashClass = g.hasFlash ? ' class="updated-row"' : "";
@@ -1024,27 +1182,39 @@
           .map(([label, n]) => `<span class="pill">${esc(label)}${n > 1 ? ` ×${n}` : ""}</span>`)
           .join("") || `<span style="color:var(--muted)">—</span>`;
 
-        const subVisitsHtml = g.sessions.map((s) => `
-          <div class="sub-visit">
-            <span>
-              <strong>${esc(new Date(s.started_at).toLocaleString())}</strong>
-              ${isSessionActive(s) ? '· <strong style="color:var(--badge-new)">Active</strong>' : ""}
-              · ${fmtSec(s.total_seconds)} · ${esc(s.city)} (${esc(s.ip)}) · ${(s.clicks || []).length} clicks
-            </span>
-            <button class="btn-del" data-delete-session="${esc(s.session_id)}" title="Delete this visit">Delete</button>
-          </div>
-        `).join("");
+        const subVisitsHtml = g.sessions.map((s) => {
+          const ipTag = ipLabels.get(s.ip) ? ` [🌐 ${esc(ipLabels.get(s.ip))}]` : "";
+          const devTag = !byDevice && deviceLabels.get(s.device_id) ? ` [👤 ${esc(deviceLabels.get(s.device_id))}]` : "";
+          return `
+            <div class="sub-visit">
+              <span>
+                <strong>${esc(new Date(s.started_at).toLocaleString())}</strong>
+                ${isSessionActive(s) ? '· <strong style="color:var(--badge-new)">Active</strong>' : ""}
+                · ${fmtSec(s.total_seconds)} · ${esc(getDeviceLabel(s))}${devTag} · ${esc(s.city)} (${esc(s.ip)}${ipTag}) · ${(s.clicks || []).length} clicks
+              </span>
+              <button class="btn-del" data-delete-session="${esc(s.session_id)}" title="Delete this visit">Delete</button>
+            </div>
+          `;
+        }).join("");
+
+        const ipListHtml = [...g.ips]
+          .map((ip) => `${esc(ip)} ${renderIpTagHtml(ip)}`)
+          .join(" · ") || "Unknown";
+
+        const devListHtml = [...g.devices]
+          .map((d) => {
+            const tag = renderDeviceTagHtml(d);
+            return `${tag} <small>${esc(d.slice(0, 8))}</small><button class="mini" data-exclude-dev="${esc(d)}" title="Exclude device">Hide</button>`;
+          })
+          .join(" · ") || "Unknown";
 
         const primaryId = byDevice
-          ? `<strong>Dev: ${esc(g.key.slice(0, 12))}</strong>
-             <button class="mini" data-exclude-dev="${esc(g.key)}" title="Exclude this Device ID">Hide</button>
-             <br><small style="color:var(--muted)">${esc(locs)}<br>IPs (${g.ips.size}): ${esc([...g.ips].join(", ") || "Unknown")}</small>`
-          : `<strong>${esc(g.key)}</strong>
-             <br><small style="color:var(--muted)">${esc(locs)}<br>Devices (${g.devices.size}): ${
-               [...g.devices].map((d) =>
-                 `${esc(d.slice(0, 8))}<button class="mini" data-exclude-dev="${esc(d)}" title="Exclude device">Hide</button>`
-               ).join(" ") || "Unknown"
-             }</small>`;
+          ? `<div class="tag-row">${renderDeviceTagHtml(g.key)} <button class="mini" data-exclude-dev="${esc(g.key)}" title="Exclude this Device ID">Hide</button></div>
+             <strong>📱 ${esc(models)}</strong>
+             <br><small style="color:var(--muted)">Dev: ${esc(g.key.slice(0, 12))} · ${esc(locs)}<br>IPs (${g.ips.size}): ${ipListHtml}</small>`
+          : `<div class="tag-row">${renderIpTagHtml(g.key)} <strong>${esc(g.key)}</strong></div>
+             <span class="device-line">📱 ${esc(models)}</span>
+             <br><small style="color:var(--muted)">${esc(locs)}<br>Devices (${g.devices.size}): ${devListHtml}</small>`;
 
         return `
           <tr${flashClass}>
